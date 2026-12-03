@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- $Revision$ -->
-<!-- EN-Revision: 8bc832a464e33122e8129f5a623bd845b69fa7e0 Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: 57a75bf8b672de9bc9ff381457a9138639fbf798 Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: yes -->
 
 <refentry xml:id="context.socket" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" annotations="verify_info:false" role="stream_context_option">
@@ -9,16 +8,16 @@
   <refpurpose>Lista de opciones de contexto de los sockets</refpurpose>
  </refnamediv>
 
- <refsect1 role="description"><!-- {{{ -->
+ <refsect1 role="description">
   &reftitle.description;
   <para>
    Las opciones de contexto de los sockets están disponibles para todos los gestores que funcionan a través de los sockets, como
    <literal>tcp</literal>, <literal>http</literal> y
    <literal>ftp</literal>.
   </para>
- </refsect1><!-- }}} -->
+ </refsect1>
 
- <refsect1 role="options"><!-- {{{ -->
+ <refsect1 role="options">
   &reftitle.options;
   <para>
    <variablelist>
@@ -86,6 +85,30 @@
       </note>
      </listitem>
     </varlistentry>
+    <varlistentry xml:id="context.socket.so_reuseaddr">
+     <term><parameter>so_reuseaddr</parameter></term>
+     <listitem>
+      <simpara>
+       Indica si se activa <literal>SO_REUSEADDR</literal> en el socket, lo que
+       permite ligarse a una pareja ip:puerto mientras las conexiones de un
+       socket anterior ligado a ella siguen en el estado
+       <literal>TIME_WAIT</literal>, por ejemplo al reiniciar un servidor.
+       En Windows, también permite ligarse a una pareja ip:puerto a la que
+       otro socket ya está ligado.
+      </simpara>
+      <simpara>
+       Por defecto vale &true;.
+       Cuando vale &false;, <literal>SO_REUSEADDR</literal> no se activa,
+       y en Windows se activa en su lugar <literal>SO_EXCLUSIVEADDRUSE</literal>,
+       lo que impide que otros sockets se liguen a la misma pareja ip:puerto.
+      </simpara>
+      <note>
+       <simpara>
+        Esto solo es aplicable a la función <function>stream_socket_server</function>.
+       </simpara>
+      </note>
+     </listitem>
+    </varlistentry>
     <varlistentry xml:id="context.socket.so_broadcast">
      <term><parameter>so_broadcast</parameter></term>
      <listitem>
@@ -96,6 +119,149 @@
        <para>
         Esto solo es aplicable a la función  <function>stream_socket_server</function>.
        </para>
+      </note>
+     </listitem>
+    </varlistentry>
+    <varlistentry xml:id="context.socket.so_rcvbuf">
+     <term><parameter>so_rcvbuf</parameter></term>
+     <listitem>
+      <simpara>
+       El tamaño en bytes del búfer de recepción del socket
+       (<literal>SO_RCVBUF</literal>).
+       El valor debe ser un integer entre <literal>1</literal> y
+       <literal>2147483647</literal>; de lo contrario, la apertura del flujo falla.
+      </simpara>
+      <simpara>
+       El sistema operativo puede redondear, limitar o ajustar de otro modo el
+       tamaño solicitado.
+       Establecer esta opción también puede desactivar el ajuste automático del
+       tamaño del búfer por parte del sistema operativo.
+      </simpara>
+      <note>
+       <simpara>
+        Esto solo es aplicable a los sockets TCP y UDP.
+       </simpara>
+      </note>
+     </listitem>
+    </varlistentry>
+    <varlistentry xml:id="context.socket.so_sndbuf">
+     <term><parameter>so_sndbuf</parameter></term>
+     <listitem>
+      <simpara>
+       El tamaño en bytes del búfer de envío del socket
+       (<literal>SO_SNDBUF</literal>).
+       El valor debe ser un integer entre <literal>1</literal> y
+       <literal>2147483647</literal>; de lo contrario, la apertura del flujo falla.
+      </simpara>
+      <simpara>
+       El sistema operativo puede redondear, limitar o ajustar de otro modo el
+       tamaño solicitado.
+       Establecer esta opción también puede desactivar el ajuste automático del
+       tamaño del búfer por parte del sistema operativo.
+      </simpara>
+      <note>
+       <simpara>
+        Esto solo es aplicable a los sockets TCP y UDP.
+       </simpara>
+      </note>
+     </listitem>
+    </varlistentry>
+    <varlistentry xml:id="context.socket.so_linger">
+     <term><parameter>so_linger</parameter></term>
+     <listitem>
+      <simpara>
+       El número de segundos durante los cuales el cierre del socket espera a
+       que se envíen los datos pendientes (<literal>SO_LINGER</literal>).
+       Un valor positivo activa la espera durante ese número de segundos.
+       Cero o un valor negativo desactiva la espera, de modo que el cierre del
+       socket retorna inmediatamente y los datos restantes se envían en segundo
+       plano.
+       Los valores superiores a <literal>65535</literal> se tratan como
+       <literal>65535</literal>.
+      </simpara>
+      <simpara>
+       Con <function>stream_socket_server</function>, se establece en el socket
+       de escucha y lo heredan las conexiones aceptadas.
+      </simpara>
+      <note>
+       <simpara>
+        Esto solo es aplicable a los sockets TCP.
+       </simpara>
+      </note>
+     </listitem>
+    </varlistentry>
+    <varlistentry xml:id="context.socket.so_keepalive">
+     <term><parameter>so_keepalive</parameter></term>
+     <listitem>
+      <simpara>
+       Poner esta opción a &true; activa el keepalive TCP
+       (<literal>SO_KEEPALIVE</literal>): se envían sondas por una conexión
+       que lleva un tiempo inactiva, de modo que se detecta un par que ya no es
+       accesible y se cierra la conexión.
+       Las sondas se configuran mediante <parameter>tcp_keepidle</parameter>,
+       <parameter>tcp_keepintvl</parameter> y
+       <parameter>tcp_keepcnt</parameter>; para las que no se establecen se
+       utiliza la configuración del sistema operativo.
+      </simpara>
+      <simpara>
+       Con <function>stream_socket_server</function>, las opciones de keepalive
+       se establecen en el socket de escucha y las heredan las conexiones
+       aceptadas.
+      </simpara>
+      <note>
+       <simpara>
+        Esto solo es aplicable a los sockets TCP.
+       </simpara>
+      </note>
+     </listitem>
+    </varlistentry>
+    <varlistentry xml:id="context.socket.tcp_keepidle">
+     <term><parameter>tcp_keepidle</parameter></term>
+     <listitem>
+      <simpara>
+       El número de segundos que una conexión debe permanecer inactiva antes
+       de que se envíe la primera sonda de keepalive
+       (<literal>TCP_KEEPIDLE</literal>, o <literal>TCP_KEEPALIVE</literal>
+       en macOS).
+      </simpara>
+      <note>
+       <simpara>
+        Esto solo es aplicable a los sockets TCP, y solo tiene efecto si
+        <parameter>so_keepalive</parameter> está activado.
+        Se ignora en las plataformas que no lo soportan.
+       </simpara>
+      </note>
+     </listitem>
+    </varlistentry>
+    <varlistentry xml:id="context.socket.tcp_keepintvl">
+     <term><parameter>tcp_keepintvl</parameter></term>
+     <listitem>
+      <simpara>
+       El número de segundos entre dos sondas de keepalive consecutivas
+       (<literal>TCP_KEEPINTVL</literal>).
+      </simpara>
+      <note>
+       <simpara>
+        Esto solo es aplicable a los sockets TCP, y solo tiene efecto si
+        <parameter>so_keepalive</parameter> está activado.
+        Se ignora en las plataformas que no lo soportan.
+       </simpara>
+      </note>
+     </listitem>
+    </varlistentry>
+    <varlistentry xml:id="context.socket.tcp_keepcnt">
+     <term><parameter>tcp_keepcnt</parameter></term>
+     <listitem>
+      <simpara>
+       El número de sondas de keepalive sin respuesta tras el cual se cierra
+       la conexión (<literal>TCP_KEEPCNT</literal>).
+      </simpara>
+      <note>
+       <simpara>
+        Esto solo es aplicable a los sockets TCP, y solo tiene efecto si
+        <parameter>so_keepalive</parameter> está activado.
+        Se ignora en las plataformas que no lo soportan.
+       </simpara>
       </note>
      </listitem>
     </varlistentry>
@@ -110,9 +276,9 @@
     </varlistentry>
    </variablelist>
   </para>
- </refsect1><!-- }}} -->
+ </refsect1>
 
- <refsect1 role="changelog"><!-- {{{ -->
+ <refsect1 role="changelog">
   &reftitle.changelog;
   <para>
    <informaltable>
@@ -124,6 +290,17 @@
       </row>
      </thead>
      <tbody>
+      <row>
+       <entry>8.6.0</entry>
+       <entry>
+        Adición de los parámetros <parameter>so_reuseaddr</parameter>,
+        <parameter>so_rcvbuf</parameter>, <parameter>so_sndbuf</parameter>,
+        <parameter>so_linger</parameter>, <parameter>so_keepalive</parameter>,
+        <parameter>tcp_keepidle</parameter>,
+        <parameter>tcp_keepintvl</parameter> y
+        <parameter>tcp_keepcnt</parameter>.
+       </entry>
+      </row>
       <row>
        <entry>7.1.0</entry>
        <entry>
@@ -140,12 +317,12 @@
     </tgroup>
    </informaltable>
   </para>
- </refsect1><!-- }}} -->
+ </refsect1>
 
- <refsect1 role="examples"><!-- {{{ -->
+ <refsect1 role="examples">
   &reftitle.examples;
   <para>
-   <example xml:id="context.socket.example-bindto"><!-- {{{ -->
+   <example xml:id="context.socket.example-bindto">
     <title>Ejemplo de uso del parámetro <parameter>bindto</parameter></title>
     <programlisting role="php">
 <![CDATA[
@@ -188,9 +365,33 @@ echo file_get_contents('http://www.example.com', false, $context);
 ?>
 ]]>
     </programlisting>
-   </example><!-- }}} -->
+   </example>
+   <example xml:id="context.socket.example-keepalive">
+    <title>Activación del keepalive TCP, a partir de PHP 8.6.0</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// Enviar la primera sonda de keepalive tras 60 segundos de inactividad,
+// luego una cada 10 segundos, y cerrar la conexión
+// tras 3 sondas sin respuesta
+$opts = [
+    'socket' => [
+        'so_keepalive' => true,
+        'tcp_keepidle' => 60,
+        'tcp_keepintvl' => 10,
+        'tcp_keepcnt' => 3,
+    ],
+];
+
+$context = stream_context_create($opts);
+
+$fp = stream_socket_client('tcp://www.example.com:80', context: $context);
+?>
+]]>
+    </programlisting>
+   </example>
   </para>
- </refsect1><!-- }}} -->
+ </refsect1>
 
 </refentry>
 
