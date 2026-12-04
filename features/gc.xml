@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 5e6ca803fc284739a7b1e7fba58b6b8466d5006f Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: e47f1ba769f318c3b0247105e113f4eb6b79821f Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: yes Maintainer: PhilDaiguille -->
 
 <chapter xml:id="features.gc" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -41,7 +41,7 @@ $a = "new string";
     </example>
    </para>
    <para>
-    En este caso, el nuevo símbolo <literal>a</literal> se crea en el ámbito global,
+    En este caso, el nuevo símbolo <literal>a</literal> se crea en el ámbito actual,
     y se crea un nuevo contenedor con el tipo <type>string</type> y el valor
     <literal>new string</literal>. El bit "is_ref" se establece por defecto en &false; ya que ninguna
     referencia ha sido creada por el programador. El contador de referencias "refcount" se establece en
@@ -140,7 +140,7 @@ a: (refcount=1, is_ref=0)='new string'
 
     <para>
      Las cosas se complican en el caso de tipos compuestos como <type>array</type> y
-     <type>object</type>. A diferencia de los valores escalares, los
+     <type>object</type>. A diferencia de los valores <type>scalar</type>, los
      <type>array</type> y <type>object</type> almacenan sus propiedades en una tabla de
      símbolos que les es propia. Esto significa que el siguiente ejemplo crea tres contenedores
      zval:
@@ -213,13 +213,13 @@ a: (refcount=1, is_ref=0)=array (
     <para>
      La salida Xdebug que vemos indica que el antiguo y el nuevo elemento del array
      apuntan ahora ambos a un contenedor zval cuyo "refcount" vale <literal>2</literal>.
-     Aunque la salida XDebug muestra dos contenedores zval con el valor 'life', son los
+     Aunque la salida XDebug muestra dos contenedores zval con el valor <literal>'life'</literal>, son los
      mismos. La función <function>xdebug_debug_zval</function> no muestra esto, pero se podría ver
      mostrando también el puntero de memoria.
     </para>
     <para>
-     Eliminar un elemento del array es asimilable a la eliminación de un símbolo desde un
-     espacio. Al hacerlo, el "refcount" del contenedor al que apunta el elemento del array se decrementa.
+     Eliminar un elemento del array es asimilable a la eliminación de un símbolo de un
+     ámbito. Al hacerlo, el "refcount" del contenedor al que apunta el elemento del array se decrementa.
      Una vez más, si llega a cero, el contenedor zval se elimina de la memoria. El siguiente ejemplo lo demuestra:
     </para>
     <para>
@@ -387,16 +387,45 @@ a: (refcount=2, is_ref=1)=array (
     activado. Sin embargo, hay una opción de &php.ini; para cambiar esto:
     <link linkend="ini.zend.enable-gc">zend.enable_gc</link>.
    </para>
-   <para>
+   <simpara>
     Cuando el recolector de basura está activado, el algoritmo de búsqueda de ciclos
-    descrito anteriormente se ejecuta cada vez que el búfer está lleno. El búfer de
-    raíces tiene un tamaño fijado a 10.000 raíces (este parámetro es modificable gracias a
-    <constant>GC_THRESHOLD_DEFAULT</constant> en <literal>Zend/zend_gc.c</literal>
-    en el código fuente de PHP, por lo tanto, se necesita una recompilación). Si el recolector de
-    basura está desactivado, la búsqueda de ciclos también lo está. Sin embargo, las raíces
-    posibles siempre se registrarán en el búfer, esto no depende de la activación
-    del recolector de basura.
-   </para>
+    descrito anteriormente se ejecuta cada vez que el número de raíces almacenadas en
+    el búfer alcanza el umbral de recolección. Por defecto, este umbral comienza en
+    10.000 raíces posibles (controlado por la constante
+    <constant>GC_THRESHOLD_DEFAULT</constant> en <literal>Zend/zend_gc.c</literal>),
+    respaldado por un búfer de raíces redimensionado dinámicamente (inicialmente de
+    16.384 posiciones).
+   </simpara>
+   <simpara>
+    Después de cada ejecución automática de la recolección, PHP ajusta dinámicamente
+    el umbral en función de la eficacia que haya tenido la ejecución. Si se han
+    recolectado menos de 100 valores, o si el número de raíces restantes sigue siendo
+    igual o superior al umbral actual, el umbral se incrementa en 10.000 (hasta
+    1.000.000.000), ampliando el búfer de raíces según sea necesario. En caso
+    contrario, si el umbral está por encima del predeterminado, se reduce en 10.000
+    hasta llegar al predeterminado. El umbral actual y la capacidad del búfer se
+    pueden consultar con <function>gc_status</function>.
+   </simpara>
+   <note>
+    <simpara>
+     En las SAPI que gestionan varias peticiones en el mismo proceso o hilo de
+     trabajo (como PHP-FPM, <literal>mod_php</literal> o el servidor web interno),
+     el umbral de recolección ajustado y la memoria asignada al búfer de raíces no se
+     restablecen entre peticiones. Aunque las raíces almacenadas en el búfer y los
+     contadores por petición (como <literal>runs</literal> y
+     <literal>collected</literal>) se restablecen en cada petición, el umbral y el
+     tamaño del búfer persisten durante toda la vida del proceso de trabajo. Una
+     petición que mantenga muchos objetos vivos puede elevar el umbral del proceso de
+     trabajo, de modo que las peticiones posteriores en ese proceso no desencadenen
+     la recolección de basura automática hasta alcanzar el umbral más alto.
+    </simpara>
+   </note>
+   <simpara>
+    Cuando el recolector de basura está desactivado, el algoritmo de búsqueda de
+    ciclos no se ejecutará nunca. Sin embargo, las raíces posibles siempre se
+    registrarán en el búfer, independientemente de que el mecanismo de recolección
+    de basura se haya activado con esta opción de configuración.
+   </simpara>
    <para>
     Si el búfer está lleno mientras el mecanismo de limpieza está desactivado, las raíces
     ya no se registrarán. Estas raíces nunca serán analizadas por el algoritmo, y si
@@ -433,7 +462,7 @@ a: (refcount=2, is_ref=1)=array (
    <title>Consideraciones sobre el rendimiento</title>
    <para>
     Ya se ha visto en las secciones anteriores que la recolección de raíces probables
-    tenía un impacto muy ligero en el rendimiento, pero esto es en comparación con PHP 5.2 a
+    tenía un impacto muy ligero en el rendimiento, pero esto es al comparar PHP 5.2 con
     PHP 5.3. Aunque el registro de raíces probables es más lento que no registrarlas en absoluto, como en PHP 5.2, otras mejoras aportadas por PHP 5.3
     hacen que esta operación no se sienta a nivel de rendimiento.
    </para>
