@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 4de6272a1f15efc9e3df21d255965fd890da0d6f Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: fe9010471c661d64c08dd95908c3979038e8fb08 Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: yes -->
 <sect1 xml:id="migration83.incompatible" xmlns:xlink="http://www.w3.org/1999/xlink">
  <title>Cambios incompatibles con versiones anteriores</title>
@@ -128,7 +128,7 @@
    Si una clase de espacio de usuario hereda de estas clases y declara un método o propiedad
    con el mismo nombre, las declaraciones deben ser compatibles. De lo contrario, se lanzará un
    error de compilación típico sobre declaraciones incompatibles.
-   Ver la <link linkend="migration83.new-features.dom">lista de nuevas funcionalidades</link>
+   Consulte la <link linkend="migration83.new-features.dom">lista de nuevas funcionalidades</link>
    y las <link linkend="migration83.new-functions.dom">nuevas funciones</link> para
    una lista de los métodos y propiedades recién implementados.
   </para>
@@ -141,6 +141,53 @@
    Las funciones C que tienen un tipo de retorno <type>void</type> ahora devuelven &null; en lugar de
    devolver el siguiente objeto <literal>object(FFI\CData:void) { }</literal>
   </para>
+ </sect2>
+
+ <sect2 xml:id="migration83.incompatible.mbstring">
+  <title>MBString</title>
+
+  <sect3 xml:id="migration83.incompatible.mbstring.invalid-sequences">
+   <title>Manejo de secuencias de bytes inválidas</title>
+   <simpara>
+    <function>mb_strlen</function> ahora decodifica el string para contar los caracteres,
+    en lugar de deducir la longitud de cada carácter a partir de su primer byte.
+    Para los strings que contienen secuencias de bytes inválidas, y para algunos strings en las
+    codificaciones <literal>SJIS-mac</literal> (MacJapanese), <literal>SJIS-2004</literal>,
+    <literal>EUC-JP-2004</literal>, <literal>SJIS-Mobile#*</literal> y
+    <literal>UTF-8-Mobile#*</literal>, la longitud devuelta puede
+    diferir de la de versiones anteriores.
+    <function>mb_strimwidth</function> usa la misma longitud para resolver su
+    argumento <parameter>start</parameter>, por lo que su resultado también puede diferir.
+    <function>mb_check_encoding</function> puede usarse para detectar strings
+    inválidos.
+    Se realizó un cambio relacionado en PHP 8.3.2, consulte
+    <link linkend="migration84.incompatible.mbstring">los cambios de
+    MBString</link>.
+   </simpara>
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// Un sustituto UTF-16, que no es válido en UTF-8
+$string = "\xED\xA0\x80";
+
+var_dump(mb_strlen($string, 'UTF-8'));
+]]>
+    </programlisting>
+    &example.outputs.82;
+    <screen>
+<![CDATA[
+int(1)
+]]>
+    </screen>
+    &example.outputs.83;
+    <screen>
+<![CDATA[
+int(3)
+]]>
+    </screen>
+   </informalexample>
+  </sect3>
  </sect2>
 
  <sect2 xml:id="migration83.incompatible.opcache">
@@ -183,21 +230,21 @@
     <member>Ahora se lanza un <exceptionname>ValueError</exceptionname> si cualquier argumento
     es infinito o NAN.</member>
     <member>Ahora se emite un <constant>E_WARNING</constant> si
-    <parameter>start</parameter> o <parameter>end</parameter> es la cadena vacía.
+    <parameter>start</parameter> o <parameter>end</parameter> es el string vacío.
     El valor continúa siendo convertido al valor <literal>0</literal>.</member>
     <member>Ahora se emite un <constant>E_WARNING</constant> si
     <parameter>start</parameter> o <parameter>end</parameter> tiene más de
-    un byte, solo si es una cadena no numérica.</member>
+    un byte, solo si es un string no numérico.</member>
     <member>Ahora se emite un <constant>E_WARNING</constant> si
     <parameter>start</parameter> o <parameter>end</parameter> se convierte a un
-    entero porque la otra entrada de límite es un número.
+    integer porque la otra entrada de límite es un número.
     (p.ej. <code>range(5, 'z');</code>).</member>
     <member>Ahora se emite un <constant>E_WARNING</constant> si
     <parameter>step</parameter> es un float al intentar generar un rango de
-    caracteres, excepto si ambas entradas de límite son cadenas numéricas (p.ej.
+    caracteres, excepto si ambas entradas de límite son strings numéricos (p.ej.
     <code>range('5', '9', 0.5);</code> no produce una advertencia).</member>
     <member><function>range</function> ahora produce una lista de caracteres si una
-    de las entradas de límite es un dígito de cadena en lugar de convertir la otra entrada
+    de las entradas de límite es un dígito en forma de string en lugar de convertir la otra entrada
     a int (p.ej. <code>range('9', 'A');</code>).</member>
    </simplelist>
 
