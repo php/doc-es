@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 0c9c2dd669fe9395eaa73d487fbd160f9057429a Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: a4ee21ca66a430ca6b3530105ddbca146ac24f21 Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: yes -->
 <refentry xml:id="function.http-response-code" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
@@ -51,6 +51,52 @@
    entorno de servidor web (pero únicamente si ningún estado de respuesta anterior
    ha sido definido).
   </para>
+  <simpara>
+   A partir de PHP 8.3.0, si <parameter>response_code</parameter> no es
+   <literal>0</literal> y las cabeceras ya han sido enviadas, el código de
+   respuesta no se modifica, se emite un <constant>E_WARNING</constant> y se
+   devuelve &false;.
+  </simpara>
+  <simpara>
+   Si <parameter>response_code</parameter> no es <literal>0</literal> y la
+   línea de estado ha sido definida con <function>header</function>
+   (<literal>header('HTTP/...')</literal>), el hecho de que el estado enviado
+   al cliente cambie depende del SAPI, aunque las llamadas posteriores a
+   <function>http_response_code</function> devuelven el nuevo código. A partir
+   de PHP 8.5.0, se emite un <constant>E_WARNING</constant> en este caso.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.5.0</entry>
+      <entry>
+       Ahora emite un <constant>E_WARNING</constant> si
+       <parameter>response_code</parameter> no es <literal>0</literal> y la
+       línea de estado ha sido definida con <function>header</function>.
+      </entry>
+     </row>
+     <row>
+      <entry>8.3.0</entry>
+      <entry>
+       Ahora emite un <constant>E_WARNING</constant> y devuelve &false; si
+       <parameter>response_code</parameter> no es <literal>0</literal> y las
+       cabeceras ya han sido enviadas.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
  </refsect1>
 
  <refsect1 role="examples">
@@ -85,13 +131,15 @@ int(404)
 <?php
 
 // Obtener el código de respuesta por omisión
-var_dump(http_response_code());
+$default = http_response_code();
 
-// Definir un código de respuesta
-http_response_code(404);
+// Definir un código de respuesta, antes de cualquier salida
+$previous = http_response_code(201);
 
 // Obtener el nuevo código de respuesta
-var_dump(http_response_code());
+$current = http_response_code();
+
+var_dump($default, $previous, $current);
 ?>
 ]]>
     </programlisting>

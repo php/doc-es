@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 736b8b384a6f02033a20f4819ca51115b7833818 Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: a466f04afec1ef7a58d629318a8fe984f1826cee Maintainer: PhilDaiguille Status: ready -->
 <refentry xml:id="function.setcookie" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
   <refname>setcookie</refname>
@@ -60,7 +60,7 @@
      <listitem>
       <simpara>
         El valor de la cookie. Este valor se almacena en el ordenador del cliente;
-        no se deben almacenar información importante.
+        no se debe almacenar información importante.
         Si el argumento <parameter>name</parameter> vale <literal>'cookiename'</literal>,
         este valor es recuperado con <varname>$_COOKIE['cookiename']</varname>.
       </simpara>
@@ -197,8 +197,8 @@
   &reftitle.returnvalues;
   <simpara>
    Si algo fue enviado a la salida estándar antes de la llamada
-   a esta función, <function>setcookie</function> fallará y
-   retornará &false;. Si <function>setcookie</function> tiene éxito,
+   a esta función, <function>setcookie</function> fallará, emitirá un
+   <constant>E_WARNING</constant> y retornará &false;. Si <function>setcookie</function> tiene éxito,
    retornará &true;.
    Esto no indica si el cliente acepta o no la cookie.
   </simpara>
@@ -206,21 +206,7 @@
 
  <refsect1 role="errors">
   &reftitle.errors;
-  <simpara>
-   Si el &array; <parameter>options</parameter> contiene claves no soportadas:
-  </simpara>
-  <itemizedlist>
-   <listitem>
-    <simpara>
-     Antes de PHP 8.0.0, se generaba un <constant>E_WARNING</constant>.
-    </simpara>
-   </listitem>
-   <listitem>
-    <simpara>
-     A partir de PHP 8.0.0, se lanza una <exceptionname>ValueError</exceptionname>.
-    </simpara>
-   </listitem>
-  </itemizedlist>
+  &ext.network.cookie-errors;
  </refsect1>
 
  <refsect1 role="changelog">
@@ -234,6 +220,7 @@
      </row>
     </thead>
     <tbody>
+     &ext.network.changelog.cookie-samesite-valueerror;
      <row>
       <entry>8.5.0</entry>
       <entry>
@@ -249,13 +236,9 @@
        previamente era <literal>'D, d-M-Y H:i:s T'</literal>.
       </entry>
      </row>
-     <row>
-      <entry>8.0.0</entry>
-      <entry>
-       Pasar claves no soportadas ahora lanza una <exceptionname>ValueError</exceptionname>
-       en lugar de emitir un <constant>E_WARNING</constant>.
-      </entry>
-     </row>
+     &ext.network.changelog.cookie-expires-empty-value;
+     &ext.network.changelog.cookie-errors;
+     &ext.network.changelog.cookie-options-valueerror;
      <row>
       <entry>7.3.0</entry>
       <entry>
@@ -318,8 +301,8 @@ print_r($_COOKIE);
   <example>
    <title>Ejemplo de borrado de una cookie con <function>setcookie</function></title>
    <simpara>
-    Para eliminar una cookie, configure la fecha de expiración en un valor del pasado
-    (pero no cero, que está reservado para las cookies de sesión).
+    Para eliminar una cookie, pase un valor vacío, o configure la fecha de expiración
+    en un valor del pasado (pero no cero, que está reservado para las cookies de sesión).
    </simpara>
    <simpara>
     Para eliminar las cookies establecidas en el ejemplo anterior:
@@ -327,7 +310,7 @@ print_r($_COOKIE);
    <programlisting role="php">
 <![CDATA[
 <?php
-// Define la fecha de expiración a una hora antes de la fecha actual
+// un valor vacío elimina la cookie, sea cual sea la fecha de expiración
 setcookie("TestCookie", "", time() - 3600);
 setcookie("TestCookie", "", time() - 3600, "/~rasmus/", "example.com", 1);
 ?>
@@ -388,7 +371,7 @@ one : cookieone
     llamar a esta función. Toda la salida se almacenará en búfer hasta que se vacíe
     (ya sea explícitamente o al final de la ejecución del script). Puede hacer esto
     llamando a <function>ob_start</function> y
-    <function>ob_end_flush</function> en ek script, o activando la directiva
+    <function>ob_end_flush</function> en el script, o activando la directiva
     <literal>output_buffering</literal> en su archivo de configuración
     &php.ini; o en el archivo de configuración de su servidor.
    </simpara>
@@ -409,12 +392,13 @@ one : cookieone
     </listitem>
     <listitem>
      <simpara>
-      Las cookies deben ser borradas con los mismos argumentos
-      que los utilizados durante su creación. Si el argumento
-      <parameter>value</parameter> es una cadena vacía y los otros argumentos son exactamente los mismos que en una llamada <function>setcookie</function> previa,
-      entonces la cookie será borrada del cliente.
+      Si el argumento <parameter>value</parameter> es un string vacío,
+      <function>setcookie</function> intenta borrar del cliente remoto la cookie
+      con el nombre especificado, y el tiempo de expiración pasado se ignora.
       Internamente, el borrado se realiza posicionando el valor a
-      <literal>'deleted'</literal> y la fecha de expiración a un año en el pasado.
+      <literal>'deleted'</literal> y la fecha de expiración en el pasado.
+      El cliente solo borra la cookie si <parameter>path</parameter> y
+      <parameter>domain</parameter> coinciden con los utilizados al establecerla.
      </simpara>
     </listitem>
     <listitem>
