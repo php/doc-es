@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 5600a279c7904a92dca710222de2289613a47aad Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: 2a4c3229e0addc87bc37aa611c660d2efe534354 Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.proc-open" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -41,16 +41,12 @@
        <simpara>
         En <emphasis>Windows</emphasis>, a menos que <literal>bypass_shell</literal> esté definida a &true; en
         <parameter>options</parameter>, <parameter>command</parameter> es
-        pasado a <command>cmd.exe</command> (en realidad, <literal>%ComSpec%</literal>)
-        con el flag <literal>/c</literal> como un &string; <emphasis>sin
-        comillas</emphasis> (es decir, exactamente como fue proporcionado a
-        <function>proc_open</function>). Esto puede causar
-        <command>cmd.exe</command> para eliminar las comillas que rodean
-        <parameter>command</parameter> (para más detalles ver la documentación
-        de <command>cmd.exe</command>), resultando en un comportamiento
-        inesperado, y potencialmente peligroso, ya que los mensajes de error de
-        <command>cmd.exe</command> pueden contener (una parte de) la
-        <parameter>command</parameter> pasada (ver ejemplo a continuación).
+        pasado a <command>cmd.exe</command>
+        como <literal>cmd.exe /s /c "command"</literal>, lo que tiene el mismo
+        efecto que ejecutar <parameter>command</parameter> sin las comillas adicionales.
+        Antes de PHP 8.0.0, <parameter>command</parameter> se pasaba con el
+        flag <literal>/c</literal> como un &string; <emphasis>sin comillas</emphasis>,
+        por lo que <command>cmd.exe</command> podía eliminar las comillas que lo rodeaban.
        </simpara>
       </note>
       <para>
@@ -119,9 +115,8 @@
      <term><parameter>pipes</parameter></term>
      <listitem>
       <para>
-       Debe ser definido como un array indexado de punteros de ficheros que
-       corresponden al extremo de cualquier descriptor PHP que sean
-       creados.
+       Será definido como un array indexado de punteros de ficheros que
+       corresponden al extremo PHP de cualquier pipe que sea creado.
       </para>
      </listitem>
     </varlistentry>
@@ -219,6 +214,14 @@
        </entry>
       </row>
       <row>
+       <entry>8.0.0</entry>
+       <entry>
+        En Windows, <parameter>command</parameter> ahora se pasa a
+        <command>cmd.exe</command> como <literal>cmd.exe /s /c "command"</literal>;
+        anteriormente, se pasaba con el flag <literal>/c</literal> como un &string; sin comillas.
+       </entry>
+      </row>
+      <row>
        <entry>7.4.4</entry>
        <entry>
         Se añadió la opción <literal>create_new_console</literal> al parámetro
@@ -297,43 +300,6 @@ Array
 El comando retornó 0
 ]]>
     </screen>
-   </example>
-  </para>
-  <para>
-   <example>
-    <title>Comportamiento extraño de <function>proc_open</function> en Windows</title>
-    <simpara>
-     Aunque se podría esperar que el siguiente programa busque
-     el fichero <filename>filename.txt</filename> para el texto
-     <literal>search</literal> y muestre los resultados,
-     se comporta de manera diferente.
-    </simpara>
-    <programlisting role="php">
-<![CDATA[
-<?php
-$descriptorspec = [STDIN, STDOUT, STDOUT];
-$cmd = '"findstr" "search" "filename.txt"';
-$proc = proc_open($cmd, $descriptorspec, $pipes);
-proc_close($proc);
-?>
-]]>
-    </programlisting>
-    &example.outputs;
-    <screen>
-<![CDATA[
-'findstr" "search" "filename.txt' no se reconoce como un comando interno o externo,
-programa ejecutable o archivo por lotes.
-]]>
-    </screen>
-    <simpara>
-     Para evitar este comportamiento, generalmente es suficiente rodear
-     <parameter>command</parameter> con comillas adicionales:
-    </simpara>
-    <programlisting role="php">
-<![CDATA[
-$cmd = '""findstr" "search" "filename.txt""';
-]]>
-    </programlisting>
    </example>
   </para>
  </refsect1>
