@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 39596f1226fd3b502bfbba09068ad6701235426f Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: 4b7fc0571bd7e2f6b9f131ca8f69cd40883ee18e Maintainer: lacatoire Status: ready -->
 <refentry xml:id="uri-whatwg-url.getunicodehost" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
   <refname>Uri\WhatWg\Url::getUnicodeHost</refname>
-  <refpurpose>Recupera el componente de host como una cadena Unicode</refpurpose>
+  <refpurpose>Recupera el componente de host como un &string; Unicode</refpurpose>
  </refnamediv>
 
  <refsect1 role="description">
@@ -32,13 +32,28 @@
  <refsect1 role="examples">
   &reftitle.examples;
   <example xml:id="uri-whatwg-url.getunicodehost.example.basic">
-   <title>Ejemplo básico de <methodname>Uri\WhatWg\Url::getUnicodeHost</methodname></title>
+   <title>Nombres de dominio</title>
+   <simpara>
+    Para las URL HTTPS, el analizador WHATWG decodifica los octetos codificados
+    con porcentaje en los nombres de dominio y convierte a minúsculas las letras
+    ASCII. Aquí, <literal>%65</literal> se convierte en
+    <literal>e</literal>.
+    El getter Unicode devuelve el nombre de dominio internacionalizado en Unicode.
+   </simpara>
    <programlisting role="php">
 <![CDATA[
 <?php
 $url = new \Uri\WhatWg\Url("https://example.com");
+echo $url->getUnicodeHost(), "\n";
 
-echo $url->getUnicodeHost();
+$url = new \Uri\WhatWg\Url("https://EXAMPLE.com/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://%65xample.com/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://täst.example.com");
+echo $url->getUnicodeHost(), "\n";
 ?>
 ]]>
    </programlisting>
@@ -46,6 +61,138 @@ echo $url->getUnicodeHost();
    <screen>
 <![CDATA[
 example.com
+example.com
+example.com
+täst.example.com
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getunicodehost.example.ipv4">
+   <title>Direcciones IPv4</title>
+   <simpara>
+    Para las URL especiales, como las URL HTTPS, el getter devuelve las
+    direcciones IPv4 en notación decimal con puntos. Las cinco entradas
+    representan la misma dirección.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("https://192.0.2.1/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://3221225985/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://192.513/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://0300.0.2.1/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://0xc0.0.2.1/");
+echo $url->getUnicodeHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+192.0.2.1
+192.0.2.1
+192.0.2.1
+192.0.2.1
+192.0.2.1
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getunicodehost.example.ipv6">
+   <title>Direcciones IPv6</title>
+   <simpara>
+    En la primera dirección, el analizador WHATWG reemplaza cinco grupos
+    consecutivos de ceros por <literal>::</literal>. En la dirección IPv4
+    asignada, escribe el sufijo decimal con puntos en hexadecimal.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("https://[2001:0DB8:0:0:0:0:0:1]/");
+echo $url->getUnicodeHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://[::FFFF:192.0.2.1]/");
+echo $url->getUnicodeHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+[2001:db8::1]
+[::ffff:c000:201]
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getunicodehost.example.opaque">
+   <title>Un host opaco</title>
+   <simpara>
+    El esquema <literal>demo</literal> no es especial, por lo que el analizador
+    trata el host como opaco. El getter Unicode conserva el octeto codificado
+    con porcentaje <literal>%65</literal>.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("demo://%65xample.com/path");
+echo $url->getUnicodeHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+%65xample.com
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getunicodehost.example.empty">
+   <title>Un host vacío</title>
+   <simpara>
+    El <literal>//</literal> introduce una autoridad. La ruta comienza en la
+    siguiente barra, por lo que el host es la cadena vacía.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("demo:///path");
+var_dump($url->getUnicodeHost());
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+string(0) ""
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getunicodehost.example.absent">
+   <title>Sin host</title>
+   <simpara>
+    En <literal>demo:/path</literal>, <literal>demo</literal> es el esquema
+    y <literal>/path</literal> es la ruta. Como no hay autoridad,
+    el getter devuelve &null;.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$url = new \Uri\WhatWg\Url("demo:/path");
+var_dump($url->getUnicodeHost());
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+NULL
 ]]>
    </screen>
   </example>

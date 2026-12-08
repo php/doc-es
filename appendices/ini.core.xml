@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 8c42bb41c9ecc3b278c4be82e4280f7bc9c36283 Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: 775c16fd7824ec73154928c1b5d5a129293e8004 Maintainer: lacatoire Status: ready -->
 <!-- Reviewed: no -->
 
 <section xml:id="ini.core" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -566,6 +566,38 @@ Hard memory limit of 201326592 bytes exhausted
 
   <section xml:id="ini.sect.performance">
    <title>Ajuste de rendimiento</title>
+   <simpara>
+    Cuando PHP resuelve una ruta del sistema de ficheros local a una ruta absoluta,
+    siguiendo los enlaces simbólicos y eliminando los componentes <literal>.</literal> y
+    <literal>..</literal>, almacena el resultado en la caché realpath.
+    La caché es utilizada por <link linkend="function.include">include</link>
+    y <link linkend="function.require">require</link>, por las funciones del sistema
+    de ficheros como <function>fopen</function> que trabajan sobre ficheros locales,
+    y por <function>realpath</function>.
+   </simpara>
+   <simpara>
+    La caché pertenece al proceso de PHP, o al hilo en una compilación con seguridad
+    de hilos, y no se vacía al final de una petición. Una entrada deja de utilizarse
+    una vez que supera los segundos indicados por
+    <link linkend="ini.realpath-cache-ttl">realpath_cache_ttl</link>.
+    Toda la caché se vacía tras un <function>unlink</function>
+    o <function>rmdir</function> exitoso de un fichero local, tras un
+    <function>rename</function> exitoso dentro del mismo sistema de ficheros, y cuando
+    se llama a <function>clearstatcache</function> con
+    <parameter>clear_realpath_cache</parameter> establecido a &true; y sin
+    <parameter>filename</parameter>.
+   </simpara>
+   <warning>
+    <simpara>
+     Cuando un enlace simbólico se modifica o un fichero se elimina fuera del
+     proceso de PHP actual,
+     como durante un despliegue que cambia un enlace simbólico hacia un nuevo
+     directorio de versión, el cambio no se percibe hasta que las entradas de la caché
+     expiren o se vacíe la caché. Hasta entonces, PHP sigue resolviendo las rutas
+     hacia el destino anterior, y <function>realpath</function> puede devolver una ruta
+     que no existe.
+    </simpara>
+   </warning>
    <para>
     <table>
      <title>Ajuste de rendimiento</title>
@@ -626,9 +658,10 @@ Hard memory limit of 201326592 bytes exhausted
        <type>int</type>
       </term>
       <listitem>
-       <para>
-        Tiempo (en segundos) durante el cual persiste la información de la caché de realpath para un archivo o directorio dado. Para sistemas con archivos que cambian poco, considere aumentar este valor.
-       </para>
+       <simpara>
+        Tiempo (en segundos) durante el cual persiste la información de la caché de realpath para un archivo o directorio dado. Para sistemas con archivos que cambian poco, considere aumentar este valor. Si se establece a <literal>0</literal>,
+        las entradas nunca expiran.
+       </simpara>
       </listitem>
      </varlistentry>
     </variablelist>
