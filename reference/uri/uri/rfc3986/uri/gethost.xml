@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 9bf8b904f30d04adcccd3e202c9e870b79284789 Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: 4b7fc0571bd7e2f6b9f131ca8f69cd40883ee18e Maintainer: lacatoire Status: ready -->
 <refentry xml:id="uri-rfc3986-uri.gethost" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
   <refname>Uri\Rfc3986\Uri::getHost</refname>
@@ -33,13 +33,27 @@
  <refsect1 role="examples">
   &reftitle.examples;
   <example xml:id="uri-rfc3986-uri.gethost.example.basic">
-   <title>Ejemplo básico de <methodname>Uri\Rfc3986\Uri::getHost</methodname></title>
+   <title>Nombres registrados</title>
+   <simpara>
+    RFC 3986 trata estos hosts como nombres registrados. El método de acceso
+    convierte las letras a minúsculas y decodifica los caracteres reservados
+    codificados con porcentaje que no lo necesitan (caracteres no reservados),
+    de modo que <literal>%65</literal> se convierte en <literal>e</literal>.
+   </simpara>
    <programlisting role="php">
 <![CDATA[
 <?php
 $uri = new \Uri\Rfc3986\Uri("https://example.com");
+echo $uri->getHost(), "\n";
 
-echo $uri->getHost();
+$uri = new \Uri\Rfc3986\Uri("https://EXAMPLE.com/");
+echo $uri->getHost(), "\n";
+
+$uri = new \Uri\Rfc3986\Uri("https://%65xample.com/");
+echo $uri->getHost(), "\n";
+
+$uri = new \Uri\Rfc3986\Uri("https://3221225985/");
+echo $uri->getHost(), "\n";
 ?>
 ]]>
    </programlisting>
@@ -47,6 +61,132 @@ echo $uri->getHost();
    <screen>
 <![CDATA[
 example.com
+example.com
+example.com
+3221225985
+]]>
+   </screen>
+   <simpara>
+    Los cuatro octetos de <literal>192.0.2.1</literal> forman un único entero
+    sin signo de 32 bits, con el primer octeto como su byte más significativo.
+    Su valor decimal es <literal>3221225985</literal>. Por lo tanto, algunos
+    clientes de red interpretan este nombre numérico como la dirección IPv4.
+    Las aplicaciones que restringen las conexiones por dirección IP deben
+    comprobar la dirección IP de destino utilizada por el cliente de red.
+   </simpara>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.ipv4">
+   <title>Direcciones IPv4</title>
+   <simpara>
+    RFC 3986 reconoce una dirección IPv4 como cuatro octetos decimales
+    separados por puntos, sin ceros a la izquierda. El método de acceso
+    devuelve esa forma decimal con puntos.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("https://192.0.2.1/");
+echo $uri->getHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+192.0.2.1
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.ipv6">
+   <title>Direcciones IPv6</title>
+   <simpara>
+    El método de acceso convierte las letras hexadecimales a minúsculas y, por
+    lo demás, conserva la grafía de una dirección IPv6. Por lo tanto, las
+    direcciones IPv6 equivalentes pueden tener representaciones de cadena
+    diferentes.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("https://[2001:0DB8:0:0:0:0:0:1]/");
+echo $uri->getHost(), "\n";
+
+$uri = new \Uri\Rfc3986\Uri("https://[::FFFF:192.0.2.1]/");
+echo $uri->getHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+[2001:0db8:0:0:0:0:0:1]
+[::ffff:192.0.2.1]
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.ipvfuture">
+   <title>Una dirección IPvFuture</title>
+   <simpara>
+    Dentro de los corchetes, un literal IPvFuture comienza con
+    <literal>v</literal>, seguido de uno o más dígitos hexadecimales para
+    la versión, un punto y la dirección.
+    El método de acceso convierte las letras dentro de los corchetes a minúsculas.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("https://[v1.Example:ABC]/");
+echo $uri->getHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+[v1.example:abc]
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.empty">
+   <title>Un host vacío</title>
+   <simpara>
+    El <literal>//</literal> introduce una autoridad. La ruta comienza en la
+    siguiente barra, por lo que el host es la cadena vacía.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("demo:///path");
+var_dump($uri->getHost());
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+string(0) ""
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.absent">
+   <title>Sin host</title>
+   <simpara>
+    En <literal>demo:/path</literal>, <literal>demo</literal> es el esquema
+    y <literal>/path</literal> es la ruta. Como no hay autoridad,
+    el método de acceso devuelve &null;.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("demo:/path");
+var_dump($uri->getHost());
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+NULL
 ]]>
    </screen>
   </example>
