@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: ab8c3fc04d81d25ac11d9426e4118daa62424ee8 Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: 344d0fe803ca92bb95bef3a730cfe99b690d279c Maintainer: PhilDaiguille Status: ready -->
 
-<section xml:id="session.configuration" xmlns="http://docbook.org/ns/docbook">
+<section xml:id="session.configuration" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  &reftitle.runtime;
  &extension.runtime;
  <para>
@@ -91,9 +91,9 @@
      </row>
      <row>
       <entry><link linkend="ini.session.cookie-httponly">session.cookie_httponly</link></entry>
-      <entry>Off</entry>
+      <entry>On</entry>
       <entry><constant>INI_ALL</constant></entry>
-      <entry></entry>
+      <entry>Antes de PHP 8.6.0, el valor por defecto era Off.</entry>
      </row>
      <row>
       <entry><link linkend="ini.session.cookie-partitioned">session.cookie_partitioned</link></entry>
@@ -103,15 +103,15 @@
      </row>
      <row>
       <entry><link linkend="ini.session.cookie-samesite">session.cookie_samesite</link></entry>
-      <entry>""</entry>
+      <entry>"Lax"</entry>
       <entry><constant>INI_ALL</constant></entry>
-      <entry>Disponible a partir de PHP 7.3.0.</entry>
+      <entry>Disponible a partir de PHP 7.3.0. Antes de PHP 8.6.0, el valor por defecto era "".</entry>
      </row>
      <row>
       <entry><link linkend="ini.session.use-strict-mode">session.use_strict_mode</link></entry>
-      <entry>Off</entry>
+      <entry>On</entry>
       <entry><constant>INI_ALL</constant></entry>
-      <entry></entry>
+      <entry>Antes de PHP 8.6.0, el valor por defecto era Off.</entry>
      </row>
      <row>
       <entry><link linkend="ini.session.use-cookies">session.use_cookies</link></entry>
@@ -258,7 +258,7 @@
  </para>
  <para>
   El sistema de sesiones dispone de un gran número de directivas
-  en el archivo &php.ini;. A continuación se presenta una descripción:
+  en el fichero &php.ini;. A continuación se presenta una descripción:
   <variablelist>
 
    <varlistentry xml:id="ini.session.save-handler">
@@ -268,10 +268,10 @@
     </term>
     <listitem>
      <simpara>
-      Define el nombre del controlador
+      <literal>session.save_handler</literal> define el nombre del controlador
       de sesiones que se utiliza para almacenar y leer
       los datos. Por omisión, es el sistema integrado
-      por archivos: <literal>files</literal>. Tenga en cuenta que las
+      por ficheros: <literal>files</literal>. Tenga en cuenta que las
       extensiones individuales pueden registrar
       sus propios controladores de sesiones; los controladores registrados
       pueden obtenerse para cada instalación consultando
@@ -288,32 +288,33 @@
     </term>
     <listitem>
      <simpara>
-      Define la ruta que debe pasarse
+      <literal>session.save_path</literal> define el argumento que se pasa
       al controlador de guardado. Si decide
-      elegir el controlador por omisión (por archivos),
+      elegir el controlador por omisión (por ficheros),
       este argumento se utilizará como carpeta de guardado
       de las sesiones. Consulte también
       <function>session_save_path</function>.
      </simpara>
-     <para>
+     <simpara>
       Existe un argumento opcional <literal>N</literal> para esta directiva que determina
-      la profundidad de directorios donde su archivo de sesión será almacenado.
-      Por ejemplo, si define <literal>'5;/tmp'</literal>, su archivo
+      la profundidad de directorios donde su fichero de sesión será almacenado.
+      Por ejemplo, si define <literal>'5;/tmp'</literal>, su fichero
       estará ubicado en <literal>/tmp/4/b/1/e/3/sess_4b1e384ad74619bd212e236e52a5a174If</literal>.
       Si desea utilizar <literal>N</literal>, debe crear
       todos estos directorios antes de usarlos. Existe un pequeño script shell en
       <filename>ext/session</filename> para realizar estas creaciones y se denomina
       <filename>mod_files.sh</filename>, y su versión Windows lleva el nombre
-      <filename>mod_files.bat</filename>. Tenga en cuenta también que si <literal>N</literal>
-      se utiliza y es superior a 0, entonces la rutina automática gc (recolección de basura)
-      no se ejecutará; consulte una copia de &php.ini; para más información.
+      <filename>mod_files.bat</filename>. Antes de PHP 8.6.0, si se utilizaba
+      <literal>N</literal> con un valor superior a 0, la recolección de basura
+      automática no se ejecutaba; a partir de PHP 8.6.0 elimina los ficheros de sesión
+      caducados de todos los <literal>N</literal> niveles de subdirectorios.
       Asimismo, si utiliza <literal>N</literal>, asegúrese de rodear
       <literal>session.save_path</literal> con "comillas dobles" ya que el separador
       (<literal>;</literal>) también se utiliza para los comentarios en
       &php.ini;.
-     </para>
+     </simpara>
      <para>
-      El módulo de almacenamiento de archivos crea archivos utilizando el modo
+      El módulo de almacenamiento en ficheros crea ficheros utilizando el modo
       600 por omisión. Este modo por omisión puede modificarse utilizando el argumento
       opcional <literal>MODE</literal>: <literal>N;MODE;/path</literal> donde
       <literal>MODE</literal> es la representación octal del modo.
@@ -323,8 +324,8 @@
      <warning>
       <para>
        Si esta opción se configura con una carpeta accesible en lectura
-       para todos, como <filename>/tmp</filename> (por omisión), otros usuarios podrán explotar estas sesiones obteniendo la
-       lista de archivos en esta carpeta.
+       para todos, como <filename>/tmp</filename> (por omisión), otros usuarios del servidor podrían secuestrar sesiones obteniendo la
+       lista de ficheros de esta carpeta.
       </para>
      </warning>
      <caution>
@@ -335,8 +336,8 @@
        para la mayoría de los sitios debido al número de directorios requeridos: por
        ejemplo, un valor de 3 implica que
        <literal>(2 ** session.sid_bits_per_character) ** 3</literal> directorios
-       existen en el sistema de archivos lo que implica potencialmente un
-       gran número de espacios y inodos desperdiciados.
+       existan en el sistema de ficheros, lo que puede suponer una
+       gran cantidad de espacio e inodos desperdiciados.
       </para>
       <para>
        No utilice un valor de <literal>N</literal> superior a 2 a menos
@@ -353,10 +354,11 @@
     </term>
     <listitem>
      <simpara>
-      Especifica el nombre de la sesión,
-      que se utilizará como nombre de cookie. Solo debe contener
-      caracteres alfanuméricos. Por omisión, es
-      <literal>PHPSESSID</literal>.
+      <literal>session.name</literal> especifica el nombre de la sesión,
+      que se utilizará como nombre de cookie. No debe contener ninguno de los caracteres
+      <literal>=</literal>, <literal>,</literal>, <literal>;</literal>,
+      <literal>.</literal>, <literal>[</literal> ni espacios en blanco.
+      Por omisión, es <literal>PHPSESSID</literal>.
       Consulte también <function>session_name</function>.
      </simpara>
     </listitem>
@@ -369,7 +371,7 @@
     </term>
     <listitem>
      <simpara>
-      Especifica si el módulo
+      <literal>session.auto_start</literal> especifica si el módulo
       de sesiones debe iniciarse automáticamente al comienzo de
       cada script PHP. Por omisión, es <literal>Off</literal>
       (desactivado).
@@ -384,14 +386,14 @@
     </term>
     <listitem>
      <simpara>
-      Define el nombre del controlador que se utiliza para serializar y
+      <literal>session.serialize_handler</literal> define el nombre del controlador que se utiliza para serializar y
       deserializar los datos. El formato de serialización PHP
       (llamado <literal>php_serialize</literal>), los formatos internos a PHP
       (llamados <literal>php</literal> y <literal>php_binary</literal>)
       y WDDX (llamado <literal>wddx</literal>) son soportados. WDDX solo
-      está disponible, si PHP ha sido compilado con la opción
-      <link linkend="ref.wddx">WDDX</link>. <literal>php_serialize</literal>
-      utiliza las funciones de serialización/deserialización en interno,
+      está disponible, si PHP ha sido compilado con
+      <link xlink:href="&url.extensions.ref.wddx;">soporte WDDX</link>. <literal>php_serialize</literal>
+      utiliza las funciones de serialización/deserialización internamente,
       y no tiene las limitaciones que <literal>php</literal> y <literal>php_binary</literal>
       tienen. Los antiguos controladores de serialización no pueden almacenar
       índices numéricos, ni índices en forma de cadenas que contengan
@@ -409,9 +411,9 @@
     </term>
     <listitem>
      <simpara>
-      Especifica la probabilidad, en conjunción con
+      <literal>session.gc_probability</literal> especifica la probabilidad, en conjunción con
       <literal>session.gc_divisor</literal>, de que la rutina gc
-      (<literal>garbage collection</literal>)
+      (garbage collection)
       se inicie en cada solicitud.
       El valor por omisión es <literal>1</literal>. Debe ser superior o igual a <literal>0</literal>. Consulte
       <link linkend="ini.session.gc-divisor">session.gc_divisor</link> para más detalles.
@@ -428,10 +430,10 @@
      <simpara>
       <literal>session.gc_divisor</literal> en conjunción con
       <literal>session.gc_probability</literal> define la probabilidad de que la rutina gc
-      (<literal>garbage collection</literal>) se inicie en cada inicio de sesión.
+      (garbage collection) se inicie en cada inicio de sesión.
       La probabilidad se calcula utilizando gc_probability/gc_divisor, por
       ejemplo 1/100 significa que hay un 1% de probabilidad de que la rutina gc
-      se inicie en cada solicitud. El valor por omisión es <literal>100</literal>.
+      se inicie en cada solicitud. El valor por omisión de <literal>session.gc_divisor</literal> es <literal>100</literal>.
       Debe ser superior a <literal>0</literal>.
      </simpara>
     </listitem>
@@ -444,11 +446,11 @@
     </term>
     <listitem>
      <simpara>
-      Especifica la duración de vida de los datos en el servidor, en número
+      <literal>session.gc_maxlifetime</literal> especifica la duración de vida de los datos en el servidor, en número
       de segundos. Después de este tiempo, los datos serán considerados
       obsoletos, y pueden potencialmente ser eliminados.
-      Los datos pueden volverse obsoletos al inicio de la sesión
-      (siguiendo <link
+      La recolección de basura puede producirse al inicio de la sesión
+      (según <link
       linkend="ini.session.gc-probability">session.gc_probability</link> y
       <link linkend="ini.session.gc-divisor">session.gc_divisor</link>).
       El valor por omisión es <literal>1440</literal> (24 minutos).
@@ -472,7 +474,7 @@
     </term>
     <listitem>
      <simpara>
-      Contiene una subcadena
+      <literal>session.referer_check</literal> contiene la subcadena
       que desea encontrar en todos los encabezados HTTP Referer. Si
       este encabezado ha sido enviado por el cliente y la subcadena no ha
       sido encontrada, el identificador de sesión será considerado inválido.
@@ -494,8 +496,8 @@
     </term>
     <listitem>
      <simpara>
-      Es un camino hasta
-      una fuente externa (un archivo), que será utilizada como fuente
+      <literal>session.entropy_file</literal> indica la ruta a
+      un recurso externo (un fichero), que será utilizada como fuente
       adicional de entropía para la creación del identificador
       de sesión. Ejemplos válidos son <literal>/dev/random</literal> y
       <literal>/dev/urandom</literal>, que están disponibles en
@@ -527,8 +529,8 @@
     </term>
     <listitem>
      <simpara>
-      Especifica el número de bytes
-      que serán leídos en el archivo definido anteriormente. Por omisión <literal>32</literal>.
+      <literal>session.entropy_length</literal> especifica el número de bytes
+      que serán leídos del fichero definido anteriormente. Por omisión <literal>32</literal>.
      </simpara>
      <simpara>
       Eliminado en PHP 7.1.0.
@@ -550,7 +552,8 @@
       un nuevo identificador de sesión será enviado al navegador. Las
       aplicaciones están protegidas de la fijación de sesiones mediante el uso
       del modo estricto de sesiones.
-      Por omisión, vale <literal>Off</literal> (desactivado).
+      Por omisión, vale <literal>On</literal> (activado) a partir de PHP 8.6.0;
+      antes valía <literal>Off</literal> (desactivado).
      </simpara>
      <note>
       <simpara>
@@ -561,14 +564,14 @@
       </simpara>
      </note>
     <warning>
-     <para>
+     <simpara>
       Si un controlador de sesiones registrado mediante la función
       <function>session_set_save_handler</function> no implementa
       <methodname>SessionUpdateTimestampHandlerInterface::validateId</methodname>,
       ni proporciona la función de devolución de llamada <parameter>validate_sid</parameter>, respectivamente,
       el modo de identificador de sesión estricto estará efectivamente desactivado, independientemente del valor
-      de esta directiva. Tenga en cuenta que <classname>SessionHandler</classname> <emphasis>no implementa</emphasis> el método <methodname>SessionHandler::validateId</methodname>.
-     </para>
+      de esta directiva. Antes de PHP 8.6.0, <classname>SessionHandler</classname> <emphasis>no implementaba</emphasis> el método <methodname>SessionHandler::validateId</methodname>.
+     </simpara>
     </warning>
     </listitem>
    </varlistentry>
@@ -580,7 +583,7 @@
     </term>
     <listitem>
      <simpara>
-      Especifica si el módulo utilizará
+      <literal>session.use_cookies</literal> especifica si el módulo utilizará
       cookies para almacenar el id de sesión en el lado del cliente.
       Por omisión, vale <literal>On</literal> (activado).
      </simpara>
@@ -594,7 +597,7 @@
     </term>
     <listitem>
      <simpara>
-      Especifica si el módulo
+      <literal>session.use_only_cookies</literal> especifica si el módulo
       debe utilizar <emphasis role="strong">solo</emphasis> cookies
       para almacenar los identificadores de sesiones en el lado del navegador.
       Al activarlo, evitará ataques que utilicen
@@ -617,7 +620,7 @@
     </term>
     <listitem>
      <simpara>
-      Especifica la duración de vida de la cookie en segundos. El valor de
+      <literal>session.cookie_lifetime</literal> especifica la duración de vida, en segundos, de la cookie que se envía al navegador. El valor de
       <literal>0</literal> significa: "Hasta que se cierre el navegador".
       El valor por omisión es <literal>0</literal>. Consulte también
       <function>session_get_cookie_params</function> y
@@ -640,7 +643,7 @@
     </term>
     <listitem>
      <simpara>
-      Especifica el camino utilizado
+      <literal>session.cookie_path</literal> especifica la ruta utilizada
       al crear la cookie. Por omisión, vale <literal>/</literal>.
       Consulte también
       <function>session_get_cookie_params</function> y
@@ -656,7 +659,7 @@
     </term>
     <listitem>
      <simpara>
-      Especifica el dominio utilizado al crear la cookie. Por omisión,
+      <literal>session.cookie_domain</literal> especifica el dominio utilizado al crear la cookie. Por omisión,
       no vale nada, lo que significa que es el nombre del host del servidor que
       genera la cookie de acuerdo con las especificaciones sobre cookies.
       Consulte también <function>session_get_cookie_params</function> y
@@ -672,7 +675,7 @@
     </term>
     <listitem>
      <simpara>
-      Especifica que las cookies solo deben emitirse en
+      <literal>session.cookie_secure</literal> especifica si las cookies solo deben emitirse en
       conexiones seguras. Con esta opción definida
       en <literal>on</literal>, las sesiones solo funcionan con conexiones HTTPS.
       Si está definida en <literal>off</literal>, entonces las sesiones funcionan con las conexiones HTTP y
@@ -693,8 +696,10 @@
      <simpara>
       Marca la cookie para que solo sea accesible a través del protocolo HTTP. Esto significa
       que la cookie no será accesible por los lenguajes de script, como Javascript.
-      Esta configuración permite limitar ataques como los ataques XSS (aunque
-      no es soportado por todos los navegadores).
+      Esta configuración ayuda a reducir el robo de identidad mediante ataques XSS (aunque
+      no es soportada por todos los navegadores).
+      Por omisión, vale <literal>On</literal> (activado) a partir de PHP 8.6.0;
+      antes valía <literal>Off</literal> (desactivado).
      </simpara>
     </listitem>
    </varlistentry>
@@ -727,12 +732,13 @@
     </term>
     <listitem>
      <simpara>
-      Permite que una cookie no sea enviada por el servidor con solicitudes entre sitios
+      Permite a los servidores indicar que una cookie no debe enviarse junto con las solicitudes entre sitios
       (cross-site). Esta afirmación permite a los agentes de usuario mitigar los riesgos
       de fuga de información de origen del sitio (cross-origin), y proporciona protección contra los
       ataques de falsificación de solicitudes entre sitios (cross-site request forgery). Tenga en cuenta que esto no es soportado por todos los navegadores.
+      Por omisión, vale <literal>Lax</literal> a partir de PHP 8.6.0; antes el valor por omisión era vacío.
       Un valor vacío significa que ningún atributo SameSite será definido.
-      <literal>Lax</literal> y <literal>Strict</literal> significa que la cookie
+      <literal>Lax</literal> y <literal>Strict</literal> significan que la cookie
       no será enviada para solicitudes POST entre dominios; <literal>Lax</literal>
       enviará la cookie para solicitudes GET entre dominios, mientras que <literal>Strict</literal>
       no lo hará.
@@ -747,7 +753,7 @@
     </term>
     <listitem>
      <simpara>
-      Especifica el tipo de control de caché utilizado para las páginas
+      <literal>session.cache_limiter</literal> especifica el tipo de control de caché utilizado para las páginas
       con sesiones. Los valores posibles son:
       <literal>nocache</literal>, <literal>private</literal>,
       <literal>private_no_expire</literal>, <literal>public</literal>.
@@ -765,10 +771,10 @@
     </term>
     <listitem>
      <simpara>
-      Especifica la duración de
+      <literal>session.cache_expire</literal> especifica la duración de
       vida de las páginas de sesión en caché, en minutos. Esta opción no tiene
-      efecto con el limitador <literal>nocache</literal>. Por omisión, vale
-      <literal>180</literal> (3 horas).
+      efecto con el limitador nocache. Por omisión, vale
+      <literal>180</literal>.
       Consulte también
       <function>session_cache_expire</function>.
      </simpara>
@@ -782,7 +788,7 @@
     </term>
     <listitem>
      <simpara>
-      Especifica si el soporte del SID es transparente o no. Por omisión vale <literal>Off</literal>
+      <literal>session.use_trans_sid</literal> especifica si el soporte transparente del SID está activado o no. Por omisión vale <literal>Off</literal>
       (desactivado).
      </simpara>
      <warning>
@@ -793,16 +799,16 @@
      </warning>
      <note>
       <simpara>
-       El sistema de gestión de sesiones por URL representa un riesgo
-       adicional de seguridad: un usuario puede enviar
-       su URL con el identificador de sesión por correo electrónico a un amigo,
-       o bien ponerla en sus marcadores. Esto difundirá entonces
-       el identificador de sesión.
+       La gestión de sesiones basada en URL conlleva riesgos de seguridad
+       adicionales en comparación con la basada en cookies. Por ejemplo, un usuario
+       puede enviar a un amigo por correo electrónico una URL que contiene un
+       identificador de sesión activo, o guardarla en sus marcadores y acceder
+       al sitio siempre con el mismo identificador de sesión.
       </simpara>
       <simpara>
        Desde PHP 7.1.0, la URL completa, por ejemplo https://php.net/, es
-       gestionada por la funcionalidad. Anteriormente, PHP gestionaba solo el camino relativo.
-       El host objetivo de la reescritura está definido por <link
+       gestionada por la funcionalidad trans sid. Anteriormente, PHP gestionaba solo la ruta relativa.
+       Los hosts de destino de la reescritura se definen mediante <link
        linkend="ini.session.trans-sid-hosts">session.trans_sid_hosts</link>.
       </simpara>
      </note>
@@ -818,13 +824,13 @@
      <simpara>
       <literal>session.trans_sid_tags</literal> especifica las etiquetas HTML que
       son reescritas para incluir el ID de sesión cuando el soporte del SID
-      transparente está activado. Por omisión
+      transparente está activado. Por omisión, vale
       <literal>a=href,area=href,frame=src,form=</literal>
      </simpara>
      <simpara>
-      <literal>form</literal> es una etiqueta especial. La variable de formulario
+      <literal>form</literal> es una etiqueta especial.
       <literal>&lt;input hidden="session_id" name="session_name"&gt;</literal>
-      es añadida.
+      se añade como variable de formulario.
      </simpara>
      <warning>
       <simpara>
@@ -852,7 +858,7 @@
      <simpara>
       <literal>session.trans_sid_hosts</literal> especifica los hosts que son
       reescritos para incluir el ID de sesión cuando el soporte del SID transparente
-      está activado. Por omisión <literal>$_SERVER['HTTP_HOST']</literal>. Varios
+      está activado. Por omisión, vale <literal>$_SERVER['HTTP_HOST']</literal>. Varios
       hosts pueden ser especificados separados por ",", ningún espacio está permitido
       entre los hosts. Por ejemplo:
       <literal>php.net,wiki.php.net,bugs.php.net</literal>
@@ -874,7 +880,7 @@
     <listitem>
      <simpara>
       <literal>session.sid_length</literal> permite especificar la longitud
-      de la cadena de ID de sesión. La longitud del ID de sesión puede ser
+      de la cadena de ID de sesión. La longitud del ID de sesión puede estar
       comprendida entre 22 y 256.
      </simpara>
      <simpara>
@@ -983,6 +989,22 @@
       Antes de PHP 8.2.36, 8.3.37, 8.4.28, 8.5.13 y 8.6.0,
       el valor por omisión era <literal>On</literal>.
      </simpara>
+     <simpara>
+      A partir de PHP 8.2.36, 8.3.37, 8.4.28, 8.5.13 y 8.6.0, mientras esta opción esté
+      activada, modificar en tiempo de ejecución una opción INI <literal>session.*</literal>
+      lanza un <exceptionname>Error</exceptionname>, excepto
+      <link linkend="ini.session.trans-sid-tags">session.trans_sid_tags</link> y
+      <link linkend="ini.session.trans-sid-hosts">session.trans_sid_hosts</link>.
+      Esto se aplica a <function>ini_set</function>, a las
+      <parameter>options</parameter> de <function>session_start</function> y a las
+      funciones que modifican las opciones de sesión, como
+      <function>session_name</function>, <function>session_save_path</function>,
+      <function>session_set_cookie_params</function>,
+      <function>session_cache_limiter</function>,
+      <function>session_cache_expire</function>,
+      <function>session_module_name</function> y
+      <function>session_set_save_handler</function>.
+     </simpara>
      <warning>
       <simpara>
        El seguimiento de la progresión de una subida escribe en el almacén de sesión
@@ -1047,7 +1069,7 @@
      </simpara>
      <simpara>
       Si <literal>$_POST[ini_get("session.upload_progress.name")]</literal>
-      no es proporcionado o disponible, la progresión de una subida no será registrada.
+      no se proporciona o no está disponible, la progresión de una subida no será registrada.
      </simpara>
      <simpara>
       Por omisión, vale "PHP_SESSION_UPLOAD_PROGRESS".
@@ -1062,11 +1084,11 @@
     </term>
     <listitem>
      <simpara>
-      Define el número de veces que las informaciones de progresión de subida
-      deben ser actualizadas. Puede ser definido en bytes (es decir, "actualizar
+      Define con qué frecuencia deben actualizarse las informaciones de progresión
+      de subida. Puede ser definido en bytes (es decir, "actualizar
       las informaciones de progresión de subida cada 100 bytes"),
       o en porcentaje (es decir, "actualizar las informaciones de progresión de
-      subida cada 1% de recepción del peso total del archivo").
+      subida cada 1% de recepción del tamaño total del fichero").
      </simpara>
      <simpara>
       Por omisión, vale "1%".
