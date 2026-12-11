@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 525aa5f198d482c0d03be54ddee5af13b376ab99 Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: 9d7a4a1e095caeb12c60fd109d4dab100898d866 Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: yes -->
 <refentry xml:id="function.stream-socket-server" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -17,10 +17,12 @@
    <methodparam choice="opt"><type class="union"><type>resource</type><type>null</type></type><parameter>context</parameter><initializer>&null;</initializer></methodparam>
   </methodsynopsis>
   <para>
-   <function>stream_socket_server</function> crea un flujo o un datagrama en el socket especificado <parameter>address</parameter>.
+   Crea un socket de flujo o de datagramas en la dirección
+   <parameter>address</parameter> especificada.
   </para>
   <para>
-   <function>stream_socket_server</function> solo crea un socket y, para aceptar conexiones, se debe utilizar <function>stream_socket_accept</function>.
+   Esta función solo crea un socket; para empezar a aceptar conexiones,
+   utilice <function>stream_socket_accept</function>.
   </para>
  </refsect1>
 
@@ -32,10 +34,10 @@
      <term><parameter>address</parameter></term>
      <listitem>
       <para>
-       El tipo de socket creado se determina por el transporte especificado con el formato URL siguiente: <literal>transport://target</literal>.
+       El tipo de socket creado se determina por el transporte especificado con el formato URL estándar: <literal>transport://target</literal>.
       </para>
       <para>
-       Para un socket de Internet (<constant>AF_INET</constant>) como TCP y UDP, el <literal>target</literal> de <parameter>remote_socket</parameter> será una dirección IP o un nombre de host seguido de dos puntos y un número de puerto. Para un socket Unix, el <literal>target</literal> debe ser un fichero de socket del sistema.
+       Para un socket de Internet (<constant>AF_INET</constant>) como TCP y UDP, el <literal>target</literal> de <parameter>remote_socket</parameter> será una dirección IP o un nombre de host seguido de dos puntos y un número de puerto. Para un socket Unix, el <literal>target</literal> debe apuntar al fichero de socket en el sistema de ficheros.
       </para>
       <simpara>
        Según el entorno, los sockets de dominio Unix pueden no estar disponibles. Una lista de los transportes disponibles se puede obtener mediante <function>stream_get_transports</function>. Consulte <xref linkend="transports"/> para conocer la lista de transportes nativos.
@@ -45,24 +47,31 @@
     <varlistentry>
      <term><parameter>error_code</parameter></term>
      <listitem>
-      <para>
-       Si los argumentos opcionales <parameter>error_code</parameter> y <parameter>error_message</parameter> están presentes, se configurarán para indicar el nivel de error actual de las funciones del sistema <literal>socket()</literal>, <literal>bind()</literal> y <literal>listen()</literal>. Si el valor devuelto en <parameter>error_code</parameter> es <literal>0</literal> y la función devuelve &false;, esto indica que el error ocurrió antes de la llamada a <literal>bind()</literal>. Esto probablemente se deba a un problema de inicialización del socket. Tenga en cuenta que los argumentos <parameter>error_code</parameter> y <parameter>error_message</parameter> siempre se pasarán por referencia.
-      </para>
+      <simpara>
+       Siempre se define como <literal>0</literal>.
+       No se informa el número de error de la llamada al sistema que ha fallado.
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry>
      <term><parameter>error_message</parameter></term>
      <listitem>
-      <para>
-       Consulte la descripción de <parameter>error_code</parameter>.
-      </para>
+      <simpara>
+       Contiene el mensaje de error si la función falla, por ejemplo,
+       si <parameter>address</parameter> no puede analizarse o resolverse,
+       o si falla la llamada al sistema <literal>bind()</literal>.
+       Se define como un string vacío si falla la llamada al sistema
+       <literal>listen()</literal> y, antes de PHP 8.6.0,
+       si falla la llamada al sistema <literal>bind()</literal> en un
+       socket de dominio Unix.
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry>
      <term><parameter>flags</parameter></term>
      <listitem>
       <para>
-       Un campo de bits, que puede ser la combinación de cualquier opción de creación de socket.
+       Un campo de máscara de bits que puede ser cualquier combinación de flags de creación de socket.
       </para>
       <note>
        <para>
@@ -101,6 +110,14 @@
     </thead>
     <tbody>
      <row>
+      <entry>8.6.0</entry>
+      <entry>
+       <parameter>error_message</parameter> ahora se define si la llamada al
+       sistema <literal>bind()</literal> falla en un socket de dominio Unix.
+       Anteriormente, se definía como un string vacío.
+      </entry>
+     </row>
+     <row>
       <entry>8.0.0</entry>
       <entry>
        <parameter>context</parameter> ahora es nullable.
@@ -115,17 +132,17 @@
   &reftitle.examples;
   <para>
    <example>
-    <title>Ejemplo con <function>stream_socket_server</function></title>
+    <title>Utilizar sockets de servidor TCP</title>
     <programlisting role="php">
 <![CDATA[
 <?php
 $socket = stream_socket_server("tcp://0.0.0.0:8000", $errno, $errstr);
 if (!$socket) {
-  echo "$errstr ($errno)<br />\n";
+  echo "$errstr<br />\n";
 } else {
   while ($conn = stream_socket_accept($socket)) {
-    fputs ($conn, 'La hora local es ' . date('n/j/Y g:i a') . "\n");
-    fclose ($conn);
+    fwrite($conn, 'La hora local es ' . date('n/j/Y g:i a') . "\n");
+    fclose($conn);
   }
   fclose($socket);
 }
@@ -135,28 +152,32 @@ if (!$socket) {
    </example>
   </para>
   <para>
-   El ejemplo siguiente muestra cómo leer la fecha y la hora en un servicio UDP (puerto 13) en su propia máquina, tal como se presenta con la función <function>stream_socket_client</function>:
+   El ejemplo siguiente muestra cómo actuar como un servidor de hora capaz de responder
+   a las consultas de hora, como las que se muestran en un ejemplo de
+   <function>stream_socket_client</function>.
    <note>
     <simpara>
      La mayoría de los sistemas requieren acceso de administrador para abrir un socket en los puertos por debajo de 1024.
     </simpara>
    </note>
    <example>
-    <title>Utilizar un servidor de socket UDP</title>
+    <title>Utilizar sockets de servidor UDP</title>
     <programlisting role="php">
 <![CDATA[
 <?php
-$socket = stream_socket_server("udp://0.0.0.0:13", $errno, $errstr, STREAM_SERVER_BIND);
+$socket = stream_socket_server("udp://127.0.0.1:1113", $errno, $errstr, STREAM_SERVER_BIND);
 if (!$socket) {
-  echo "ERROR: $errno - $errstr<br />\n";
-} else {
-  while ($conn = stream_socket_accept($socket)) {
-    fwrite($conn, date("D M j H:i:s Y\r\n"));
-    fclose($conn);
-  }
-  fclose($socket);
+    die($errstr);
 }
+
+do {
+    $pkt = stream_socket_recvfrom($socket, 1, 0, $peer);
+    echo "$peer\n";
+    stream_socket_sendto($socket, date("D M j H:i:s Y\r\n"), 0, $peer);
+} while ($pkt !== false);
+
 ?>
+
 ]]>
     </programlisting>
    </example>
