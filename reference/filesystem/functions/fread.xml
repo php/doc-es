@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- $Revision$ -->
-<!-- EN-Revision: ae5b5761e220b355014d0845e060ea1669befe7a Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: 2dfc9511fe0797f9761d48fe438979b4e27c70d1 Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.fread" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>fread</refname>
-  <refpurpose>Lectura del archivo en modo binario</refpurpose>
+  <refpurpose>Lectura de ficheros segura con datos binarios</refpurpose>
  </refnamediv>
 
  <refsect1 role="description">
@@ -17,7 +16,7 @@
   </methodsynopsis>
   <para>
    <function>fread</function> lee hasta <parameter>length</parameter>
-   bytes en el archivo referenciado por <parameter>stream</parameter>.
+   bytes del fichero referenciado por <parameter>stream</parameter>.
    La lectura se detiene cuando se presenta alguna de las siguientes condiciones:
    <itemizedlist>
     <listitem>
@@ -27,23 +26,22 @@
     </listitem>
     <listitem>
      <simpara>
-      se alcanza el final del archivo
+      se alcanza el final del fichero
      </simpara>
     </listitem>
     <listitem>
      <simpara>
-      un paquete se vuelve disponible o el tiempo
-      <link linkend="function.socket-set-timeout">
-      socket timeout</link> ha pasado (para flujos de red)
+      un paquete está disponible o se agota el <link linkend="function.socket-set-timeout">
+      tiempo de espera del socket</link> (para flujos de red)
      </simpara>
     </listitem>
     <listitem>
      <simpara>
-      si el flujo se lee desde el buffer, y no representa un archivo
-      completo, entonces al menos una lectura de un número de bytes equivalente
-      al tamaño del bloque (generalmente 8192) se realiza; siguiendo los datos
-      del buffer anterior, el tamaño de los datos devueltos puede ser superior
-      al tamaño del bloque.
+      si el flujo se lee con buffer y no es un fichero normal (un socket, por
+      ejemplo), se realiza como máximo una nueva lectura de hasta el tamaño del
+      bloque (generalmente 8192 bytes). Los datos que ya están en el buffer de
+      lectura se devuelven primero, por lo que los datos devueltos pueden
+      superar el tamaño del bloque.
      </simpara>
     </listitem>
    </itemizedlist>
@@ -64,7 +62,7 @@
      <term><parameter>length</parameter></term>
      <listitem>
       <para>
-       Tamaño <parameter>length</parameter> de bytes a leer.
+       Se leen hasta <parameter>length</parameter> bytes.
       </para>
      </listitem>
     </varlistentry>
@@ -74,9 +72,45 @@
 
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
-  <para>
-   Devuelve la cadena leída, &return.falseforfailure;.
-  </para>
+  <simpara>
+   Devuelve el string leído, &return.falseforfailure;.
+  </simpara>
+  <simpara>
+   Una lectura fallida de un fichero, por ejemplo de un fichero abierto
+   únicamente para escritura, emite un <constant>E_NOTICE</constant>.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Lanza una excepción <exceptionname>ValueError</exceptionname> si
+   <parameter>length</parameter> es menor que <literal>1</literal>.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.0.0</entry>
+      <entry>
+       Ahora lanza una excepción <exceptionname>ValueError</exceptionname> si
+       <parameter>length</parameter> es menor que <literal>1</literal>.
+       Anteriormente, se emitía un <constant>E_WARNING</constant> y se devolvía &false;.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
  </refsect1>
 
  <refsect1 role="examples">
@@ -87,7 +121,7 @@
     <programlisting role="php">
 <![CDATA[
 <?php
-// Lee un archivo y lo coloca en una cadena
+// Lee el contenido de un fichero y lo coloca en un string
 $filename = "/usr/local/something.txt";
 $handle = fopen($filename, "r");
 $contents = fread($handle, filesize($filename));
@@ -99,11 +133,11 @@ fclose($handle);
   </para>
   <para>
    <example>
-    <title>Ejemplo con <function>fread</function> y un archivo binario</title>
+    <title>Ejemplo con <function>fread</function> y un fichero binario</title>
     <warning>
      <para>
-      En los sistemas que diferencian los archivos
-      de texto y binarios (por ejemplo, Windows) el archivo debe ser
+      En los sistemas que diferencian los ficheros
+      de texto y binarios (por ejemplo, Windows) el fichero debe ser
       abierto con la letra 'b' añadida al parámetro
       de modo de la función <function>fopen</function>.
      </para>
@@ -122,16 +156,15 @@ fclose($handle);
   </para>
   <para>
    <example>
-    <title>Ejemplo con <function>fread</function> y un archivo remoto</title>
+    <title>Ejemplo con <function>fread</function> y un fichero remoto</title>
     <warning>
      <para>
-      Cuando se lee desde cualquier fuente que no sea un archivo local,
+      Cuando se lee desde cualquier fuente que no sea un fichero local,
       como flujos devueltos al leer
-      <link linkend="features.remote-files">archivos remotos</link> o desde
+      <link linkend="features.remote-files">ficheros remotos</link> o desde
       <function>popen</function> y <function>fsockopen</function>, la lectura
-      se detiene después de recibir un paquete. Por lo tanto, se deben hacer
-      bucles para recolectar los datos por paquete, como se presenta
-      a continuación.
+      se detiene después de recibir un paquete. Por lo tanto, se deben reunir
+      los datos por bloques, como se muestra en los siguientes ejemplos.
      </para>
     </warning>
     <programlisting role="php">
@@ -168,15 +201,15 @@ fclose($handle);
   &reftitle.notes;
   <note>
    <para>
-    Si se desea leer el contenido de un archivo en una cadena de
-    caracteres, es preferible utilizar <function>file_get_contents</function>
+    Si se desea leer el contenido de un fichero en un string,
+    es preferible utilizar <function>file_get_contents</function>
     que es mucho más rápido que el código anterior.
    </para>
   </note>
   <note>
    <para>
-    Se observa que la función <function>fread</function> lee la posición
-    actual del puntero de archivo. Utilice la función
+    Observe que la función <function>fread</function> lee desde la posición
+    actual del puntero de fichero. Utilice la función
     <function>ftell</function> para encontrar la posición actual del puntero
     y la función <function>rewind</function> para reinicializar la posición del
     puntero.
