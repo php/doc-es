@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 5b4bfdfc809de5b31fcce97b2c9ee19a9c518fd8 Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: dff1c07c04f3428d69a95182a697cd102dc245e5 Maintainer: lacatoire Status: ready -->
 <!-- Reviewed: no -->
 <sect1 xml:id="install.fpm.configuration" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
    <title>Configuration</title>
@@ -775,6 +775,14 @@
         pool configuration are added.
         Default value: Yes.
        </para>
+       <simpara>
+        Cuando se configura un nombre de usuario para el pool, FPM define
+        <envar>USER</envar> y <envar>HOME</envar> para ese usuario después de
+        limpiar el entorno, a menos que se definan con <literal>env[]</literal>.
+        Las variables que PHP añade por sí mismo a <varname>$_SERVER</varname>,
+        como <literal>REQUEST_TIME</literal>, no forman parte del entorno y no
+        se ven afectadas.
+       </simpara>
       </listitem>
      </varlistentry>
      <varlistentry xml:id="security-limit-extensions">
@@ -1090,10 +1098,21 @@ php_admin_value[memory_limit] = 32M
      not overwrite previously defined <filename>php.ini</filename> values,
      but will append the new value instead.
     </para>
-    <para>
-     Settings defined with <literal>php_admin_value</literal> and <literal>php_admin_flag</literal>
-     cannot be overridden with <function>ini_set</function>.
-    </para>
+    <simpara>
+     Estos valores se aplican a todo el pool, como las entradas de
+     <filename>php.ini</filename>, y no están limitados por el
+     <link linkend="configuration.changes.modes">modo modificable</link> de una
+     directiva, aunque algunas directivas que se leen al iniciar PHP no pueden
+     modificarse de esta manera. Los valores definidos con <literal>php_value</literal> y
+     <literal>php_flag</literal> aún pueden ser anulados por un
+     <link linkend="configuration.file.per-user">fichero <filename>.user.ini</filename></link>
+     o con <function>ini_set</function>, si el modo de la directiva lo permite.
+    </simpara>
+    <simpara>
+     Los valores definidos con <literal>php_admin_value</literal> y <literal>php_admin_flag</literal>
+     no pueden ser anulados con <function>ini_set</function> ni por un
+     fichero <filename>.user.ini</filename>.
+    </simpara>
     <para>
      PHP settings can be set in the webserver configuration.
      <example>
@@ -1108,6 +1127,26 @@ fastcgi_param  PHP_ADMIN_VALUE "open_basedir=/var/www/htdocs";
 ]]>
       </programlisting>
      </example>
+     <note>
+      <simpara>
+       Al igual que los valores del pool, <literal>PHP_VALUE</literal> y
+       <literal>PHP_ADMIN_VALUE</literal> no están limitados por el modo
+       modificable de una directiva. Un valor pasado en <literal>PHP_VALUE</literal>
+       puede ser anulado por un fichero <filename>.user.ini</filename>, si el modo
+       de la directiva lo permite y no se definió con
+       <literal>php_admin_value</literal> ni <literal>PHP_ADMIN_VALUE</literal>.
+      </simpara>
+     </note>
+     <warning>
+      <simpara>
+       Un valor pasado en <literal>PHP_VALUE</literal> o
+       <literal>PHP_ADMIN_VALUE</literal> anula el
+       <literal>php_admin_value</literal> del pool, y permanece vigente
+       para las siguientes peticiones atendidas por el mismo proceso worker. Una
+       directiva definida con <literal>PHP_ADMIN_VALUE</literal> también permanece
+       bloqueada para ellas.
+      </simpara>
+     </warning>
      <caution>
       <para>
        Because these settings are passed to php-fpm as fastcgi headers,

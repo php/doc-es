@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: e9f972da6918eabb189ba377822a1d6ad982c96d Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: f79bbf831bc00b1d6ca60e2d140e5cd7517ed692 Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: yes -->
 <chapter xml:id="phar.using" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <title>Utilizar los archivos Phar</title>
@@ -8,7 +8,7 @@
  <section xml:id="phar.using.intro" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <title>Utilizar los archivos Phar : Introducción</title>
  <para>
-  Los archivos Phar son idénticos en concepto a los archivos JAR
+  Los archivos Phar son similares en concepto a los archivos JAR
   de Java, pero están diseñados específicamente para las necesidades y
   la flexibilidad de las aplicaciones PHP. Un archivo Phar se utiliza
   para distribuir una aplicación PHP completa o una biblioteca
@@ -21,6 +21,10 @@
 php aplicacionesympa.phar
   ]]>
  </screen>
+ <simpara>
+  El contenido de un archivo puede listarse o extraerse con el
+  <link linkend="phar.command">comando phar</link>.
+ </simpara>
  <para>
   El uso de una biblioteca en forma de archivo Phar es el mismo que cualquier otra biblioteca PHP:
  </para>
@@ -29,7 +33,7 @@ php aplicacionesympa.phar
    <programlisting role="php">
 <![CDATA[
 <?php
-include 'bibliothequesympa.phar';
+include 'bibliotecasimpatica.phar';
 ?>
 ]]>
    </programlisting>
@@ -48,10 +52,10 @@ include 'bibliothequesympa.phar';
    <programlisting role="php">
 <![CDATA[
 <?php
-include 'phar://bibliothequesympa.phar/fichero/interne.php';
+include 'phar://bibliotecasimpatica.phar/interno/fichero.php';
 header('Content-type: image/jpeg');
 // los phars pueden ser alcanzados mediante la ruta completa o mediante alias
-echo file_get_contents('phar:///ruta/completa/hacia/bibliothequesympa.phar/images/wow.jpg');
+echo file_get_contents('phar:///ruta/completa/hacia/bibliotecasimpatica.phar/images/wow.jpg');
 ?>
 ]]>
    </programlisting>
@@ -69,19 +73,19 @@ echo file_get_contents('phar:///ruta/completa/hacia/bibliothequesympa.phar/image
 <?php
 try {
     // abre un phar existente
-    $p = new Phar('bibliothequesympa.phar', 0);
+    $p = new Phar('bibliotecasimpatica.phar', 0);
     // Phar extiende la clase DirectoryIterator de SPL
     foreach (new RecursiveIteratorIterator($p) as $file) {
         // $file es una clase PharFileInfo y heredada de SplFileInfo
         echo $file->getFileName() . "\n";
         echo file_get_contents($file->getPathName()) . "\n"; // muestra el contenido;
     }
-    if (isset($p['fichero/interne.php'])) {
-        var_dump($p['fichero/interne.php']->getMetadata());
+    if (isset($p['interno/fichero.php'])) {
+        var_dump($p['interno/fichero.php']->getMetadata());
     }
 
     // crea un nuevo phar - phar.readonly debe ser 0 en php.ini
-    // phar.readonly está activado por omisión por razones de seguridad.
+    // phar.readonly está activado por defecto por razones de seguridad.
     // En servidores de producción, los Phars no necesitan ser creados,
     // solo ejecutados.
     if (Phar::canWrite()) {
@@ -97,12 +101,12 @@ try {
 
         // añade un nuevo fichero utilizando la API de acceso por array
         $p['fichero1.txt'] = 'Información';
-        $fp = fopen('grosfichero.dat', 'rb');
+        $fp = fopen('ficherogrande.dat', 'rb');
         // copia todos los datos del flujo
-        $p['data/grosfichero.dat'] = $fp;
+        $p['data/ficherogrande.dat'] = $fp;
 
         if (Phar::canCompress(Phar::GZ)) {
-            $p['data/grosfichero.dat']->compress(Phar::GZ);
+            $p['data/ficherogrande.dat']->compress(Phar::GZ);
         }
 
         $p['images/wow.jpg'] = file_get_contents('images/wow.jpg');
@@ -132,13 +136,13 @@ try {
   <programlisting role="php">
    <![CDATA[
 <?php
-$public = openssl_get_publickey(file_get_contents('private.pem'));
+$public = openssl_pkey_get_public(file_get_contents('private.pem'));
 $pkey = '';
 openssl_pkey_export($public, $pkey);
 ?>
    ]]>
   </programlisting>
-  debe ser guardada por separado del archivo phar que verifica. Si el archivo phar es guardado
+  debe ser guardada junto al archivo phar que verifica. Si el archivo phar es guardado
   como <literal>/ruta/hacia/mi.phar</literal>, la clave pública debe ser guardada como
   <literal>/ruta/hacia/mi.phar.pubkey</literal>, de lo contrario phar no será capaz de verificar
   la firma OpenSSL.
@@ -149,10 +153,10 @@ openssl_pkey_export($public, $pkey);
   para empaquetar aplicaciones PHP destinadas a ser utilizadas en un sistema de ficheros clásico o como aplicación web.
   <function>Phar::webPhar</function> implementa un controlador que enruta las llamadas HTTP al lugar correcto del archivo phar.
   <function>Phar::mungServer</function> se utiliza para modificar los valores del array <varname>$_SERVER</varname> para
-  indicar a las aplicaciones que utilicen estos valores. <function>Phar::interceptFileFuncs</function> indica a Phar que intercepte las llamadas a
+  engañar a las aplicaciones que procesan estos valores. <function>Phar::interceptFileFuncs</function> indica a Phar que intercepte las llamadas a
   <function>fopen</function>, <function>file_get_contents</function>, <function>opendir</function>, y
   a todas las funciones basadas en stat (<function>file_exists</function>, <function>is_readable</function>, etc) y
-  enruta todos los caminos relativos a los lugares correctos del archivo phar.
+  enruta todas las rutas relativas a los lugares correctos del archivo phar.
  </para>
  <para>
   Por ejemplo, empaquetar una versión de la famosa aplicación phpMyAdmin en un archivo phar requiere
@@ -182,6 +186,7 @@ $cfg[\'Servers\'][$i][\'auth_type\'] = \'config\';
 $cfg[\'Servers\'][$i][\'user\'] = \'root\';
 $cfg[\'Servers\'][$i][\'password\'] = \'\';
 
+
 /* End of servers configuration */
 if (strpos(PHP_OS, \'WIN\') !== false) {
     $cfg[\'UploadDir\'] = getcwd();
@@ -208,7 +213,7 @@ $a->stopBuffering();
  <title>Utilizar los archivos Phar : el flujo phar</title>
  <para>
   El flujo Phar soporta totalmente <function>fopen</function> para las
-  lecturas/escrituras (no las concatenaciones), <function>unlink</function>, <function>stat</function>,
+  lecturas/escrituras (no para añadir al final),<function>unlink</function>, <function>stat</function>,
   <function>fstat</function>, <function>fseek</function>, <function>rename</function>,
   y las operaciones de flujo sobre los directorios <function>opendir</function>, y <function>rmdir</function>
   y <function>mkdir</function>.
@@ -225,15 +230,15 @@ $a->stopBuffering();
 $context = stream_context_create(array('phar' =>
                                     array('compress' => Phar::GZ)),
                                     array('metadata' => array('user' => 'cellog')));
-file_put_contents('phar://mon.phar/unfichero.php', 0, $context);
+file_put_contents('phar://mi.phar/algunfichero.php', 0, $context);
 ?>
 ]]>
    </programlisting>
   </informalexample>
  </para>
  <para>
-  El flujo <literal>phar</literal> no actúa sobre los ficheros remotos y no puede
-  considerar los ficheros remotos, etc... incluso si las opciones INI
+  El flujo <literal>phar</literal> no opera sobre ficheros remotos, ni puede
+  hacerlo, por lo que se permite incluso cuando las opciones INI
   <link linkend="ini.allow-url-fopen">allow_url_fopen</link> y
   <link linkend="ini.allow-url-include">allow_url_include</link> están
   desactivadas.
@@ -259,7 +264,7 @@ file_put_contents('phar://mon.phar/unfichero.php', 0, $context);
   permite la creación y modificación de archivos tar y zip no ejecutables (datos) incluso si
   <literal>phar.readonly</literal>=1 en php.ini. Por lo tanto,
   <function>PharData::setAlias</function> y <function>PharData::setStub</function>
-  están ambas desactivadas ya que los conceptos de alias y contenedor están restringidos a
+  están ambas desactivadas ya que los conceptos de alias y stub son exclusivos de
   los archivos phar ejecutables.
  </para>
  <para>
@@ -318,7 +323,7 @@ $f = file_get_contents('phar://miphar.phar/algo.txt');
      <literal>$p['fichero.php'] = $v</literal> crea un nuevo fichero
      (<literal>phar://miphar.phar/fichero.php</literal>), o sobrescribe
      un fichero existente dentro de <literal>miphar.phar</literal>.  <literal>$v</literal>
-     puede ser una cadena o un puntero a un fichero abierto, en cuyo caso
+     puede ser un string o un puntero a un fichero abierto, en cuyo caso
      el contenido del fichero será utilizado para crear el nuevo fichero. Tenga en cuenta que
      <literal>$p-&gt;addFromString('fichero.php', $v)</literal> es equivalente en términos de
      funcionalidad al caso anterior. También es posible añadir el contenido de un fichero
@@ -348,7 +353,7 @@ $f = file_get_contents('phar://miphar.phar/algo.txt');
   de acceder a los metadatos específicos de Phar, mediante
   <function>Phar::getMetadata</function>,
   y es también el único medio de establecer o recuperar el
-  contenedor del cargador del archivo Phar mediante
+  stub cargador de PHP del archivo Phar mediante
   <function>Phar::getStub</function> y
   <function>Phar::setStub</function>.
   Además, la compresión para el archivo Phar completo puede

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 9465799d7989a93b7df2ddf6ab211e32435eacbb Maintainer: lacatoire Status: ready -->
+<!-- Reviewed: no -->
+<chapter xml:id="install.docker" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Instalación mediante Docker</title>
+
+ <simpara>
+  PHP puede ejecutarse en un contenedor, sin instalarlo en el sistema anfitrión,
+  utilizando la <link xlink:href="https://hub.docker.com/_/php">imagen php en
+  Docker Hub</link>. Es una imagen oficial de Docker (Docker Official Image),
+  mantenida por la comunidad de Docker. Sus etiquetas (tags) permiten elegir la
+  versión de PHP y la variante, como
+  <literal>cli</literal>, <literal>fpm</literal> o <literal>apache</literal>.
+  La página de la imagen las enumera todas.
+ </simpara>
+
+ <sect1 xml:id="install.docker.cli" annotations="chunk:false">
+  <title>Ejecución de un script en línea de comandos</title>
+  <simpara>
+   El siguiente comando ejecuta el fichero <filename>script.php</filename> del
+   directorio actual con la
+   <link linkend="features.commandline">versión de PHP en línea de comandos</link>.
+   El contenedor se elimina cuando el script termina.
+  </simpara>
+  <informalexample>
+   <programlisting role="shell">
+<![CDATA[
+docker run --rm --init -v .:/app -w /app php:8.6-cli php script.php
+]]>
+   </programlisting>
+  </informalexample>
+ </sect1>
+
+ <sect1 xml:id="install.docker.apache" annotations="chunk:false">
+  <title>Servir un sitio web con Apache</title>
+  <simpara>
+   La variante <literal>apache</literal> sirve los ficheros que se encuentran en
+   <filename>/var/www/html</filename>. El siguiente comando sirve el directorio
+   actual en <literal>http://localhost:8080/</literal>, únicamente para la
+   máquina local. La URL raíz requiere un fichero <filename>index.php</filename> o
+   <filename>index.html</filename>. El servidor se detiene con
+   <command>docker stop my-website</command>.
+  </simpara>
+  <informalexample>
+   <programlisting role="shell">
+<![CDATA[
+docker run -d --rm --name my-website -p 127.0.0.1:8080:80 -v .:/var/www/html php:8.6-apache
+]]>
+   </programlisting>
+  </informalexample>
+ </sect1>
+
+ <sect1 xml:id="install.docker.extensions" annotations="chunk:false">
+  <title>Adición de extensiones</title>
+  <simpara>
+   Una extensión incluida en el código fuente de PHP que la imagen no habilita
+   puede añadirse con el script <command>docker-php-ext-install</command> que
+   proporciona la imagen, en un fichero <filename>Dockerfile</filename>. Algunas
+   de ellas también requieren instalar antes bibliotecas del sistema. Otras
+   extensiones deben instalarse por separado, por ejemplo con
+   <link linkend="install.pie">PIE</link>.
+  </simpara>
+  <example>
+   <title>Un fichero <filename>Dockerfile</filename> que añade la extensión <literal>pdo_mysql</literal></title>
+   <programlisting role="dockerfile">
+<![CDATA[
+FROM php:8.6-cli
+RUN docker-php-ext-install pdo_mysql
+]]>
+   </programlisting>
+  </example>
+  <simpara>
+   A continuación, la imagen se construye y se utiliza en lugar de la oficial.
+   Para un sitio web, el fichero <filename>Dockerfile</filename> parte de
+   <literal>php:8.6-apache</literal> en su lugar.
+  </simpara>
+  <informalexample>
+   <programlisting role="shell">
+<![CDATA[
+docker build -t my-php .
+docker run --rm --init -v .:/app -w /app my-php php script.php
+]]>
+   </programlisting>
+  </informalexample>
+  <simpara>
+   <link linkend="install.composer">Composer</link> no está incluido en la imagen.
+  </simpara>
+ </sect1>
+
+ <sect1 xml:id="install.docker.ini" annotations="chunk:false">
+  <title>Configuración</title>
+  <simpara>
+   La imagen incluye <filename>php.ini-development</filename> y
+   <filename>php.ini-production</filename> en el directorio indicado por la
+   variable de entorno <envar>PHP_INI_DIR</envar>, pero por defecto no se
+   utiliza ningún fichero
+   <link linkend="configuration.file"><filename>php.ini</filename></link>.
+   Uno de ellos puede seleccionarse en el fichero
+   <filename>Dockerfile</filename>.
+  </simpara>
+  <informalexample>
+   <programlisting role="dockerfile">
+<![CDATA[
+FROM php:8.6-cli
+RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+]]>
+   </programlisting>
+  </informalexample>
+ </sect1>
+</chapter>
