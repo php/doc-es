@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: b47e4bea197126359815c5e43403c4b77a0aaaa7 Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: f66801b86bb93a6bb5a51a12bf8012e2f586476a Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: yes -->
 <refentry xml:id="function.xml-parse-into-struct" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>xml_parse_into_struct</refname>
-  <refpurpose>Analiza una estructura XML</refpurpose>
+  <refpurpose>Analiza datos XML en una estructura de array</refpurpose>
  </refnamediv>
 
  <refsect1 role="description">
@@ -18,7 +18,10 @@
    <methodparam choice="opt"><type>array</type><parameter role="reference">index</parameter><initializer>&null;</initializer></methodparam>
   </methodsynopsis>
   <para>
-   Esta función analiza la cadena XML <parameter>data</parameter> y la coloca en dos arrays: el primero <parameter>index</parameter> contiene punteros a la posición de los valores correspondientes en el array <parameter>values</parameter>. Estos dos parámetros se pasan por referencia.
+   Esta función analiza un string XML en dos estructuras de array paralelas: una
+   (<parameter>index</parameter>) contiene punteros a la posición de los valores
+   correspondientes en el array <parameter>values</parameter>. Estos dos últimos
+   argumentos deben pasarse por referencia.
   </para>
  </refsect1>
 
@@ -54,7 +57,7 @@
      <term><parameter>index</parameter></term>
      <listitem>
       <para>
-       Un array que contiene los punteros a los valores apropiados en el parámetro $values.
+       Un array que contiene punteros a la posición de los valores apropiados en $values.
       </para>
      </listitem>
     </varlistentry>
@@ -64,9 +67,16 @@
 
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
-  <para>
-   <function>xml_parse_into_struct</function> retorna 0 si ocurre un error y 1 en caso de éxito. Esto no es lo mismo que &false; y &true;, por lo que se debe tener precaución con los operadores como ===.
-  </para>
+  <simpara>
+   Devuelve el entero <literal>1</literal> en caso de éxito o <literal>0</literal>
+   en caso de error de análisis. Utilice <function>xml_get_error_code</function> y
+   <function>xml_error_string</function> para obtener detalles sobre el error de análisis.
+  </simpara>
+  <simpara>
+   Si <parameter>parser</parameter> ya está analizando, la función emite un
+   <constant>E_WARNING</constant> y devuelve &false;. Esto puede ocurrir al
+   llamar a la función desde una retrollamada sobre el mismo analizador.
+  </simpara>
  </refsect1>
 
  <refsect1 role="changelog">
@@ -89,7 +99,11 @@
  <refsect1 role="examples">
   &reftitle.examples;
   <para>
-   A continuación, se encuentra un ejemplo que ilustra la estructura de los dos arrays generados por la función. Se utiliza una etiqueta simple <literal>note</literal>, colocada dentro de otra etiqueta <literal>para</literal>. Se analiza todo y se muestra la estructura generada:
+   A continuación, se encuentra un ejemplo que ilustra la estructura interna
+   de los arrays generados por la función. Se utiliza una etiqueta simple
+   <literal>note</literal> incluida dentro de una etiqueta
+   <literal>para</literal>, se analiza todo y se muestran las estructuras
+   generadas:
    <example>
     <title>Ejemplo con <function>xml_parse_into_struct</function></title>
     <programlisting role="php">
@@ -98,19 +112,19 @@
 $simple = "<para><note>simple note</note></para>";
 $p = xml_parser_create();
 xml_parse_into_struct($p, $simple, $vals, $index);
-echo "Array Index\n";
+echo "Array de índices\n";
 print_r($index);
-echo "\nArray Vals\n";
+echo "\nArray de valores\n";
 print_r($vals);
 ?>
 ]]>
     </programlisting>
     <para>
-     Mostrará:
+     Al ejecutar ese código, la salida será:
     </para>
     <screen>
 <![CDATA[
-Array Index
+Array de índices
 Array
 (
     [PARA] => Array
@@ -126,7 +140,7 @@ Array
 
 )
 
-Array Vals
+Array de valores
 Array
 (
     [0] => Array
@@ -157,9 +171,14 @@ Array
    </example>
   </para>
   <para>
-   El análisis basado en eventos (como el de expat) puede resultar complejo cuando el documento XML es complejo. <function>xml_parse_into_struct</function> no genera objetos de tipo DOM, sino que genera estructuras que pueden ser recorridas de manera similar a un árbol. Consideremos el siguiente fichero, que representa una pequeña base de datos XML:
+   El análisis basado en eventos (basado en la biblioteca expat) puede resultar
+   complicado cuando el documento XML es complejo. Esta función no genera un
+   objeto de estilo DOM, sino que genera estructuras que pueden ser recorridas
+   como un árbol. De este modo, se pueden crear fácilmente objetos que
+   representen los datos del fichero XML. Consideremos el siguiente fichero XML,
+   que representa una pequeña base de datos de información sobre aminoácidos:
    <example>
-    <title>moldb.xml - Pequeña base de datos molecular</title>
+    <title>moldb.xml - pequeña base de datos de información molecular</title>
     <programlisting role="xml">
 <![CDATA[
 <?xml version="1.0"?>
@@ -183,10 +202,12 @@ Array
 ]]>
     </programlisting>
    </example>
-   Y ahora, un código que analiza el documento y genera los objetos correspondientes:
+   Y un código que analiza el documento y genera los objetos
+   correspondientes:
    <example>
     <title>
-     parsemoldb.php: Analiza moldb.xml y crea un array de objetos moleculares
+     parsemoldb.php - analiza moldb.xml y crea un array de
+     objetos moleculares
     </title>
     <programlisting role="php">
 <![CDATA[
@@ -198,7 +219,8 @@ class AminoAcid {
     var $code;  // código de una letra
     var $type;  // hidrofóbico, cargado o neutro
 
-    function __construct ($aa) {
+    function __construct ($aa)
+    {
         foreach ($aa as $k=>$v)
             $this->$k = $aa[$k];
     }
@@ -206,7 +228,7 @@ class AminoAcid {
 
 function readDatabase($filename)
 {
-    // lee la base de datos xml de aminoácidos
+    // lee la base de datos XML de aminoácidos
     $data = file_get_contents($filename);
     $parser = xml_parser_create();
     xml_parser_set_option($parser, XML_OPTION_CASE_FOLDING, 0);
@@ -214,11 +236,12 @@ function readDatabase($filename)
     xml_parse_into_struct($parser, $data, $values, $tags);
     unset($parser);
 
-    // bucle a través de las estructuras
+    // recorre las estructuras
     foreach ($tags as $key=>$val) {
         if ($key == "molecule") {
             $molranges = $val;
-            // cada par contiguo de entradas del array son los límites inferior y superior para cada definición de molécula
+            // cada par contiguo de entradas del array son los límites
+            // inferior y superior para cada definición de molécula
             for ($i=0; $i < count($molranges); $i+=2) {
                 $offset = $molranges[$i] + 1;
                 $len = $molranges[$i + 1] - $offset;
@@ -231,25 +254,28 @@ function readDatabase($filename)
     return $tdb;
 }
 
-function parseMol($mvalues) {
-    for ($i=0; $i < count($mvalues); $i++)
+function parseMol($mvalues)
+{
+    for ($i=0; $i < count($mvalues); $i++) {
         $mol[$mvalues[$i]["tag"]] = $mvalues[$i]["value"];
+    }
     return new AminoAcid($mol);
 }
 
 $db = readDatabase("moldb.xml");
-echo "** Base de objetos AminoAcid:\n";
+echo "** Base de datos de objetos AminoAcid:\n";
 print_r($db);
 
 ?>
 ]]>
     </programlisting>
    </example>
-   Tras la ejecución de <filename>parsemoldb.php</filename>, la variable <varname>$db</varname> contiene un array de objetos <classname>AminoAcid</classname>, y la salida lo confirma:
+   Tras la ejecución de <filename>parsemoldb.php</filename>, la variable <varname>$db</varname> contiene un array de objetos <classname>AminoAcid</classname>, y la salida
+   del script lo confirma:
    <informalexample>
     <screen>
 <![CDATA[
-** Base de objetos AminoAcid:
+** Base de datos de objetos AminoAcid:
 Array
 (
     [0] => aminoacid Object

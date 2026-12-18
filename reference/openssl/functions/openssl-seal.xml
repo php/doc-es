@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 110ac43250fdb3531fe26d4d29292e33df7855e8 Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: 6d28f2602a347da091aea8e33cf857578c48b5aa Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.openssl-seal" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>openssl_seal</refname>
-  <refpurpose>Sella datos</refpurpose>
+  <refpurpose>Sella (cifra) datos</refpurpose>
  </refnamediv>
 
  <refsect1 role="description">
@@ -20,7 +20,7 @@
    <methodparam choice="opt"><type>string</type><parameter role="reference">iv</parameter><initializer>&null;</initializer></methodparam>
   </methodsynopsis>
   <para>
-   La <function>openssl_seal</function> sella (cifra) <parameter>data</parameter> utilizando el
+   <function>openssl_seal</function> sella (cifra) <parameter>data</parameter> utilizando el
    <parameter>cipher_algo</parameter> especificado con una clave secreta generada aleatoriamente. La clave es
    posteriormente cifrada con cada una de las claves públicas en el array <parameter>public_key</parameter>,
    y cada clave de envoltura cifrada es devuelta en <parameter>encrypted_keys</parameter>. Esto permite
@@ -39,7 +39,7 @@
      <term><parameter>data</parameter></term>
      <listitem>
       <para>
-       Los datos a sellar
+       Los datos a sellar.
       </para>
      </listitem>
     </varlistentry>
@@ -75,12 +75,27 @@
        El método de cifrado.
        <caution>
         <simpara>
-         El valor por omisión para versiones de PHP anteriores a 8.0 es (<literal>'RC4'</literal>), que se
-         considera no segura. Se recomienda encarecidamente especificar explícitamente un método de cifrado
+         El valor por defecto para versiones de PHP anteriores a 8.0 es (<literal>'RC4'</literal>), que se
+         considera no seguro. Se recomienda encarecidamente especificar explícitamente un método de cifrado
          seguro.
         </simpara>
        </caution>
       </para>
+      <warning>
+       <simpara>
+        Los cifrados con cifrado autenticado (AEAD), como los de los modos GCM, CCM
+        u OCB y <literal>ChaCha20-Poly1305</literal>, no son compatibles.
+        <function>openssl_seal</function> no devuelve la etiqueta de autenticación
+        que producen esos cifrados. Los datos sellados con un cifrado de modo GCM, CCM u OCB
+        no pueden abrirse con <function>openssl_open</function>, aunque
+        el sellado indique éxito, y los datos sellados con
+        <literal>ChaCha20-Poly1305</literal> se descifran sin ser
+        autenticados. Los cifrados que no son AEAD, como <literal>AES-256-CBC</literal> o
+        <literal>AES-256-CTR</literal>, funcionan, pero tampoco autentican los datos:
+        verifique su integridad por separado, por ejemplo con
+        <function>openssl_sign</function>.
+       </simpara>
+      </warning>
      </listitem>
     </varlistentry>
     <varlistentry>
@@ -158,17 +173,15 @@
     <programlisting role="php">
 <![CDATA[
 <?php
-
+// Se asume que $data contiene los datos a sellar
 $data = "test";
 
-// obtener las claves públicas
-$pk1 = openssl_get_publickey("file://cert1.pem");
-$pk2 = openssl_get_publickey("file://cert2.pem");
+// obtiene las claves públicas
+$pk1 = openssl_pkey_get_public("file://cert1.pem");
+$pk2 = openssl_pkey_get_public("file://cert2.pem");
 
 // sella el mensaje: solo los poseedores de $pk1 y $pk2 pueden descifrar
-// el mensaje $sealed con las claves $ekeys[0] y $ekeys[1] (respectivamente).
-openssl_seal($data, $sealed, $ekeys, array($pk1, $pk2));
-
+// $sealed con las claves $ekeys[0] y $ekeys[1] respectivamente.
 if (openssl_seal($data, $sealed, $ekeys, array($pk1, $pk2), 'AES256', $iv) > 0) {
     // posiblemente almacenar los valores $sealed y $iv y utilizarlos más tarde en openssl_open
     echo "éxito\n";
