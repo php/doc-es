@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- $Revision$ -->
-<!-- EN-Revision: 730fd5c3dd1523bb9330762084ce016d4e58e946 Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: 6d28f2602a347da091aea8e33cf857578c48b5aa Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.openssl-open" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -20,9 +20,9 @@
    <methodparam choice="opt"><type class="union"><type>string</type><type>null</type></type><parameter>iv</parameter><initializer>&null;</initializer></methodparam>
   </methodsynopsis>
   <para>
-   La <function>openssl_open</function> abre (descifra) <parameter>data</parameter> utilizando una clave de envoltura
+   <function>openssl_open</function> abre (descifra) <parameter>data</parameter> utilizando una clave de envoltura
    que se descifra a partir de <parameter>encrypted_key</parameter> utilizando
-   <parameter>private_key</parameter>. La descifrado se realiza mediante
+   <parameter>private_key</parameter>. El descifrado se realiza mediante
    <parameter>cipher_algo</parameter> y <parameter>iv</parameter>. El IV es requerido únicamente si el
    método de cifrado lo exige. La función llena <parameter>output</parameter> con los datos
    descifrados. La clave de envoltura generalmente se genera cuando los datos son sellados utilizando una clave pública
@@ -46,8 +46,7 @@
      <term><parameter>output</parameter></term>
      <listitem>
       <para>
-       Si la llamada tiene éxito, los datos abiertos son
-       devueltos en este parámetro.
+       Si la llamada tiene éxito, los datos abiertos son devueltos en este parámetro.
       </para>
      </listitem>
     </varlistentry>
@@ -55,7 +54,7 @@
      <term><parameter>encrypted_key</parameter></term>
      <listitem>
       <para>
-       La clave simétrica cifrada que puede ser descifrada utilizando <parameter>private_key</parameter>
+       La clave simétrica cifrada que puede ser descifrada utilizando <parameter>private_key</parameter>.
       </para>
      </listitem>
     </varlistentry>
@@ -74,12 +73,22 @@
        El método de cifrado utilizado para el descifrado de <parameter>data</parameter>.
        <caution>
         <simpara>
-         El valor por omisión para las versiones de PHP anteriores a 8.0 es (<literal>'RC4'</literal>), que es
+         El valor por defecto para las versiones de PHP anteriores a 8.0 es (<literal>'RC4'</literal>), que es
          considerada como no segura. Se recomienda fuertemente especificar explícitamente un método de cifrado
          seguro.
         </simpara>
        </caution>
       </para>
+      <warning>
+       <simpara>
+        Los cifrados con cifrado autenticado (AEAD), como los de los modos GCM, CCM
+        u OCB y <literal>ChaCha20-Poly1305</literal>, no son compatibles,
+        porque no se puede pasar ninguna etiqueta de autenticación. La apertura de datos sellados
+        con un cifrado de modo GCM, CCM u OCB falla y devuelve &false;; con
+        <literal>ChaCha20-Poly1305</literal> los datos se descifran sin
+        ser autenticados.
+       </simpara>
+      </warning>
      </listitem>
     </varlistentry>
     <varlistentry>
@@ -145,14 +154,14 @@
 // Se asume que $sealed, $env_key y $iv contienen los datos sellados,
 // la clave de envoltura y el IV. Todos proporcionados por el remitente.
 
-// Obtener la clave privada desde el archivo ubicado en private_key.pem
-$pkey = openssl_get_privatekey("file://private_key.pem");
+// Obtiene la clave privada desde el fichero ubicado en private_key.pem
+$pkey = openssl_pkey_get_private("file://private_key.pem");
 
 // Descifrado de los datos: se colocan en $open
 if (openssl_open($sealed, $open, $env_key, $pkey, 'AES256', $iv)) {
-    echo "Aquí están los datos descifrados: ", $open;
+    echo "Aquí están los datos abiertos: ", $open;
 } else {
-    echo "No se pudo descifrar los datos";
+    echo "No se pudieron abrir los datos";
 }
 
 ?>
