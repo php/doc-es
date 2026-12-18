@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 5e6ca803fc284739a7b1e7fba58b6b8466d5006f Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: 90f5163181b7310841f8766a8f19cd93df395721 Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: yes Maintainer: PhilDaiguille -->
 
 <chapter xml:id="features.gc" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -41,7 +41,7 @@ $a = "new string";
     </example>
    </para>
    <para>
-    En este caso, el nuevo símbolo <literal>a</literal> se crea en el ámbito global,
+    En este caso, el nuevo símbolo <literal>a</literal> se crea en el ámbito actual,
     y se crea un nuevo contenedor con el tipo <type>string</type> y el valor
     <literal>new string</literal>. El bit "is_ref" se establece por defecto en &false; ya que ninguna
     referencia ha sido creada por el programador. El contador de referencias "refcount" se establece en
@@ -219,7 +219,7 @@ a: (refcount=1, is_ref=0)=array (
     </para>
     <para>
      Eliminar un elemento del array es asimilable a la eliminación de un símbolo desde un
-     espacio. Al hacerlo, el "refcount" del contenedor al que apunta el elemento del array se decrementa.
+     ámbito. Al hacerlo, el "refcount" del contenedor al que apunta el elemento del array se decrementa.
      Una vez más, si llega a cero, el contenedor zval se elimina de la memoria. El siguiente ejemplo lo demuestra:
     </para>
     <para>
@@ -318,7 +318,7 @@ a: (refcount=2, is_ref=1)=array (
    <sect2 xml:id="features.gc.cleanup-problems">
     <title>Problemas de limpieza</title>
     <para>
-     Aunque ya no haya ningún símbolo en el espacio de variables actual que apunte
+     Aunque ya no haya ningún símbolo, en cualquier ámbito, que apunte
      a esta estructura, no puede ser limpiada, ya que el elemento "1" del array
      sigue apuntando a este mismo array. Como ya no hay ningún símbolo externo
      que apunte a esta estructura, el usuario no puede limpiarla manualmente;
@@ -346,15 +346,15 @@ a: (refcount=2, is_ref=1)=array (
     <link xlink:href="&url.gc-paper;">Concurrent Cycle Collection in Reference Counted Systems</link>
     se utiliza para abordar este problema en particular.
    </simpara>
-   <para>
+   <simpara>
     Una explicación completa del funcionamiento del algoritmo iría un poco más allá del alcance de esta sección,
     pero aquí presentaremos los principios básicos. En primer lugar, estableceremos algunas reglas básicas.
     Si un refcount se incrementa, el contenedor siempre se utiliza, por lo tanto, no se limpia. Si el refcount
     se decrementa y llega a cero, el contenedor zval puede ser eliminado y la memoria liberada. Esto significa
     que los ciclos de basura solo pueden crearse cuando el refcount se decrementa a un valor
-    diferente de cero. En segundo lugar, en un ciclo de basura, es posible detectar la basura verificando si es posible o no
-    decrementar su refcount en uno, verificando luego qué zvals tienen un refcount a cero.
-   </para>
+    diferente de cero. Para buscar ciclos de basura, el algoritmo resta temporalmente las
+    referencias dentro del grafo que examina y luego comprueba los refcounts resultantes.
+   </simpara>
    <para>
      <mediaobject>
       <alt>Algoritmo de recolección de basura</alt>
@@ -370,33 +370,60 @@ a: (refcount=2, is_ref=1)=array (
     El mecanismo de limpieza solo interviene cuando el búfer está lleno. Vea el paso A
     en la figura anterior.
    </para>
-   <para>
-    En el paso B, el algoritmo lanza una búsqueda en todas las raíces posibles, para
-    decrementar en una unidad los refcounts de todas las zvals que encuentra, teniendo mucho
-    cuidado de no decrementar dos veces el refcount de la misma zval (marcándolas
-    como "grises"). En el paso C, el algoritmo relanza una búsqueda en todas las raíces
-    posibles y escanea el valor de refcount de cada zval. Si encuentra un refcount a cero,
-    la zval se marca como "blanca" (azul en la figura). Si encuentra un valor superior a cero,
-    cancela la decrementación del refcount realizando una búsqueda desde este nodo, y las
-    marca como "negras" nuevamente. En el último paso, D, el algoritmo recorre todo el
-    búfer de raíces y las elimina, escaneando cada zval; cualquier zval marcada como "blanca" en el
-    paso anterior será entonces eliminada de la memoria.
-   </para>
+   <simpara>
+    En el paso B, el algoritmo ejecuta una búsqueda en profundidad desde todas las raíces posibles.
+    Marca cada nodo visitado como "gris" para que sus referencias salientes se procesen una sola vez.
+    Por cada referencia que la búsqueda contabiliza, decrementa en una unidad el refcount del nodo
+    de destino, incluso si este ya es gris. En el paso C, el algoritmo ejecuta de nuevo una búsqueda
+    en profundidad desde cada nodo raíz, para comprobar otra vez el refcount de cada zval.
+    Si encuentra un refcount igual a cero, la zval se marca como "blanca" (azul en la figura).
+    Si es superior a cero, revierte el decremento del refcount en una unidad mediante una búsqueda
+    en profundidad desde ese punto, y se marcan nuevamente como "negras". En el último paso, D,
+    el algoritmo recorre el búfer de raíces eliminando de él las raíces zval y, mientras tanto,
+    comprueba qué zvals se han marcado como "blancas" en el paso anterior. Toda zval marcada
+    como "blanca" será liberada.
+   </simpara>
    <para>
     Ahora que se sabe globalmente cómo funciona el algoritmo, se verá cómo se ha integrado en PHP. Por defecto, el recolector de basura de PHP está
     activado. Sin embargo, hay una opción de &php.ini; para cambiar esto:
     <link linkend="ini.zend.enable-gc">zend.enable_gc</link>.
    </para>
-   <para>
+   <simpara>
     Cuando el recolector de basura está activado, el algoritmo de búsqueda de ciclos
-    descrito anteriormente se ejecuta cada vez que el búfer está lleno. El búfer de
-    raíces tiene un tamaño fijado a 10.000 raíces (este parámetro es modificable gracias a
-    <constant>GC_THRESHOLD_DEFAULT</constant> en <literal>Zend/zend_gc.c</literal>
-    en el código fuente de PHP, por lo tanto, se necesita una recompilación). Si el recolector de
-    basura está desactivado, la búsqueda de ciclos también lo está. Sin embargo, las raíces
-    posibles siempre se registrarán en el búfer, esto no depende de la activación
-    del recolector de basura.
-   </para>
+    descrito anteriormente se ejecuta cada vez que el número de raíces almacenadas en el búfer
+    alcanza el umbral de recolección. Por defecto, este umbral comienza en 10.000
+    raíces posibles (controlado por la constante <constant>GC_THRESHOLD_DEFAULT</constant>
+    en <literal>Zend/zend_gc.c</literal>), respaldado por un búfer de raíces que se
+    redimensiona dinámicamente (inicialmente 16.384 posiciones).
+   </simpara>
+   <simpara>
+    Después de cada ejecución automática de la recolección, PHP ajusta el umbral dinámicamente
+    según la eficacia de la ejecución. Si se recolectaron menos de 100 valores, o si el número
+    de raíces restantes sigue siendo igual o superior al umbral actual, el umbral se incrementa
+    en 10.000 (hasta 1.000.000.000), ampliando el búfer de raíces según sea necesario. En caso
+    contrario, si el umbral es superior al valor por defecto, se reduce en 10.000 hasta alcanzar
+    el valor por defecto. El umbral actual y la capacidad del búfer pueden consultarse con
+    <function>gc_status</function>.
+   </simpara>
+   <note>
+    <simpara>
+     En las SAPI que gestionan varias peticiones en el mismo proceso o hilo de trabajo
+     (como PHP-FPM, <literal>mod_php</literal> o el servidor web integrado), el umbral de
+     recolección ajustado y la asignación del búfer de raíces no se restablecen entre
+     peticiones. Mientras que las raíces almacenadas en el búfer y los contadores por petición
+     (como <literal>runs</literal> y <literal>collected</literal>) se restablecen en cada petición,
+     el umbral y el tamaño del búfer persisten durante toda la vida del proceso de trabajo.
+     Una petición que mantiene muchos objetos vivos puede elevar el umbral del proceso de trabajo,
+     de modo que las peticiones siguientes en ese proceso no desencadenarán la recolección
+     automática de basura hasta alcanzar el umbral más alto.
+    </simpara>
+   </note>
+   <simpara>
+    Si el recolector de basura está desactivado, el algoritmo de búsqueda de ciclos
+    nunca se ejecutará. Sin embargo, las raíces posibles siempre se registrarán en el búfer,
+    independientemente de que el mecanismo de recolección de basura se haya activado con
+    esta opción de configuración.
+   </simpara>
    <para>
     Si el búfer está lleno mientras el mecanismo de limpieza está desactivado, las raíces
     ya no se registrarán. Estas raíces nunca serán analizadas por el algoritmo, y si
