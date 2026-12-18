@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: dff848b17dafaabfb7662ffb5fecfcb04e3b771d Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: 1f35b364949a4b792e460cd7870ccc03f01128de Maintainer: PhilDaiguille Status: ready -->
 <sect1 xml:id="language.oop5.inheritance" xmlns="http://docbook.org/ns/docbook">
  <title>Herencia</title>
  <para>
@@ -9,7 +9,7 @@
  </para>
  <para>
   Por ejemplo, cuando una clase es extendida, la clase hija hereda todas
-  las métodos públicos y protegidos, propiedades y constantes de la clase padre. Mientras una clase no sobrescriba
+  los métodos públicos y protegidos, propiedades y constantes de la clase padre. Mientras una clase no sobrescriba
   estos métodos, conservan su funcionalidad original.
  </para>
  <para>
@@ -18,16 +18,69 @@
   funcionalidades adicionales en las clases hijas, sin tener que reimplementar
   en su interior todas las funcionalidades comunes.
  </para>
- <para>
+ <simpara>
   Los métodos privados de una clase padre no son accesibles para la clase hija.
   Por consiguiente, las clases hijas pueden reimplementar un método privado por sí mismas
   sin preocuparse por las reglas normales de herencia.
+  Cuando un método definido en una clase padre llama a uno de los métodos privados
+  de esa clase sobre <literal>$this</literal>, se llama a la implementación del padre
+  incluso si la clase hija declara un método con el mismo nombre.
+  Para permitir que una clase hija sobrescriba el método, el padre puede declararlo
+  <literal>protected</literal> o <literal>public</literal>.
   Anterior a PHP 8.0.0, sin embargo, las restricciones <literal>final</literal>
   y <literal>static</literal> se aplicaban a los métodos privados.
   A partir de PHP 8.0.0, la única restricción de método privado que se impone
   es <literal>private final</literal> en los constructores, ya que es una
   manera común para "desactivar" el constructor cuando se utilizan métodos de fábrica estáticos en su lugar.
- </para>
+ </simpara>
+ <example>
+  <title>Llamada a métodos privados y protegidos desde un método heredado</title>
+  <programlisting role="php">
+<![CDATA[
+<?php
+class BaseHandler
+{
+    public function run(): void
+    {
+        $this->prepare();
+        $this->handle();
+    }
+
+    private function prepare(): void
+    {
+        echo __METHOD__, PHP_EOL;
+    }
+
+    protected function handle(): void
+    {
+        echo __METHOD__, PHP_EOL;
+    }
+}
+
+class CustomHandler extends BaseHandler
+{
+    private function prepare(): void
+    {
+        echo __METHOD__, PHP_EOL;
+    }
+
+    protected function handle(): void
+    {
+        echo __METHOD__, PHP_EOL;
+    }
+}
+
+(new CustomHandler())->run();
+]]>
+  </programlisting>
+  &example.outputs;
+  <screen>
+<![CDATA[
+BaseHandler::prepare
+CustomHandler::handle
+]]>
+  </screen>
+ </example>
  <simpara>
   La <link linkend="language.oop5.visibility">visibilidad</link>
   de los métodos, propiedades y constantes puede ser relajada, es decir, un
@@ -42,8 +95,9 @@
  <note>
   <para>
    A menos que se utilice la autocarga, las clases deben ser conocidas antes de ser
-   utilizadas. Las clases padres deben ser definidas antes de escribir una herencia. Esta
-   regla general se aplica también en el caso de herencia o implementación de interfaces.
+   utilizadas. Si una clase extiende otra, la clase padre debe ser declarada antes que la
+   estructura de la clase hija. Esta regla se aplica a las clases que heredan de otras
+   clases y de interfaces.
   </para>
  </note>
 
@@ -125,13 +179,13 @@ $bar->printPHP();       // Muestra: 'PHP es genial.'
   </para>
 
   <para>
-   Si el tipo de retorno no puede ser declarado para un método de sobrecarga debido a problemas de
+   Si el tipo de retorno no puede ser declarado para un método que sobrescribe debido a problemas de
    compatibilidad entre versiones de PHP, un atributo <classname>ReturnTypeWillChange</classname> puede ser
    añadido para silenciar el aviso de deprecación.
   </para>
 
   <example>
-   <title>El método sobrecargado no declara tipo de retorno.</title>
+   <title>El método que sobrescribe no declara ningún tipo de retorno</title>
    <programlisting role="php">
 <![CDATA[
 <?php
@@ -147,7 +201,7 @@ class MyDateTime extends DateTime
   </example>
 
   <example>
-   <title>El método sobrecargado declara un tipo de retorno incorrecto.</title>
+   <title>El método que sobrescribe declara un tipo de retorno incorrecto</title>
    <programlisting role="php">
 <![CDATA[
 <?php
@@ -163,7 +217,7 @@ class MyDateTime extends DateTime
   </example>
 
   <example>
-   <title>El método sobrecargado declara un tipo de retorno incorrecto sin aviso de deprecación.</title>
+   <title>El método que sobrescribe declara un tipo de retorno incorrecto sin aviso de deprecación</title>
    <programlisting role="php">
 <![CDATA[
 <?php
