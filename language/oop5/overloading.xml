@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 17c238517825dfb7ec3edfef5972acd944ffbc1e Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: 90470646a4805e453508483d7d7236a32818f746 Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: no -->
 <sect1 xml:id="language.oop5.overloading" xmlns="http://docbook.org/ns/docbook">
   <title>Sobrecarga mágica</title>
@@ -110,15 +110,19 @@
    </note>
 
    <note>
-    <para>
-     PHP no llamará a un método sobrecargado desde el mismo método sobrecargado.
-     Esto significa, por ejemplo, que escribir <code>return $this->foo</code> dentro
-     de <link linkend="object.get">__get()</link> devolverá &null;
-     y lanzará un <constant>E_WARNING</constant> si no hay una propiedad <literal>foo</literal> definida,
-     en lugar de llamar a <link linkend="object.get">__get()</link> una segunda vez.
-     Sin embargo, los métodos de sobrecarga pueden invocar otros métodos de sobrecarga de manera implícita
-     (por ejemplo, <link linkend="object.set">__set()</link> desencadenando <link linkend="object.get">__get()</link>).
-    </para>
+    <simpara>
+     Mientras un método sobrecargado gestiona un acceso a una propiedad, PHP suprime
+     las llamadas recursivas implícitas a ese método para la misma propiedad del
+     mismo objeto.
+     Esto también se aplica cuando el acceso repetido se realiza en una función llamada por
+     el método sobrecargado.
+     Por ejemplo, escribir <code>return $this->foo</code> dentro de
+     <link linkend="object.get">__get()</link> mientras se gestiona una lectura de
+     <literal>foo</literal> devolverá &null; y emitirá un
+     <constant>E_WARNING</constant> si la propiedad no está definida.
+     Otros métodos sobrecargados todavía pueden ser invocados de manera implícita, como
+     <link linkend="object.set">__set()</link> desencadenando <link linkend="object.get">__get()</link>.
+    </simpara>
    </note>
 
    <example>
@@ -229,6 +233,16 @@ Notice: Propiedad no definida vía __get() : hidden en script en la línea 71 en
     </screen>
 
    </example>
+
+   <simpara>
+    En la última línea del ejemplo, <varname>$hidden</varname> no es
+    accesible desde fuera de la clase, por lo que se llama a
+    <link linkend="object.get">__get()</link> con el nombre
+    <literal>hidden</literal>. El aviso es emitido por
+    <function>trigger_error</function> dentro de <link linkend="object.get">__get()</link>
+    porque <literal>hidden</literal> no es una clave de <varname>$data</varname>,
+    y no porque la propiedad no exista.
+   </simpara>
   </sect2>
 
   <sect2 xml:id="language.oop5.overloading.methods">
@@ -246,12 +260,12 @@ Notice: Propiedad no definida vía __get() : hidden en script en la línea 71 en
    </methodsynopsis>
 
    <para>
-    <link linkend="object.call">__call()</link> es llamada cuando se invoca
+    <link linkend="object.call">__call()</link> es llamada cuando se invocan
     métodos inaccesibles en un contexto de objeto.
    </para>
 
    <para>
-    <link linkend="object.callstatic">__callStatic()</link> es lanzada cuando se invoca
+    <link linkend="object.callstatic">__callStatic()</link> es lanzada cuando se invocan
     métodos inaccesibles en un contexto estático.
    </para>
 
@@ -288,7 +302,7 @@ class MethodTest
 $obj = new MethodTest;
 $obj->runTest('en un contexto de objeto');
 
-MethodTest::runTest('en un contexto static');
+MethodTest::runTest('en un contexto estático');
 ?>
 ]]>
     </programlisting>
@@ -296,7 +310,7 @@ MethodTest::runTest('en un contexto static');
     <screen role="php">
 <![CDATA[
 Llamada al método 'runTest' en un contexto de objeto
-Llamada al método estático 'runTest' en un contexto static
+Llamada al método estático 'runTest' en un contexto estático
 ]]>
     </screen>
    </example>

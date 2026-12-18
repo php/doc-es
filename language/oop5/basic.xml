@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: e4676cd5278b301e0f83938a4d5798ab29198868 Maintainer: PhilDaiguille Status: ready -->
+<!-- EN-Revision: e240493d7440aab7c5958803aa4fa54a7d10dba4 Maintainer: PhilDaiguille Status: ready -->
 <!-- Reviewed: no Maintainer: Marqitos -->
 <sect1 xml:id="language.oop5.basic" xmlns="http://docbook.org/ns/docbook">
   <title>Sintaxis básica</title>
@@ -20,6 +20,13 @@
     En términos de expresión regular, esto se expresaría así:
     <code>^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$</code>.
    </para>
+   <simpara>
+    Los nombres de las clases, de las
+    <link linkend="language.oop5.interfaces">interfaces</link> y de los
+    <link linkend="language.oop5.traits">traits</link> declarados no distinguen
+    entre mayúsculas y minúsculas para las letras ASCII <literal>A</literal>
+    a <literal>Z</literal>.
+   </simpara>
    <para>
     Una clase puede contener sus propias <link linkend="language.oop5.constants">constantes</link>,
     <link linkend="language.oop5.properties">variables</link>
@@ -33,7 +40,7 @@
 class SimpleClass
 {
     // declaración de una propiedad
-    public $var = 'un valor por omisión';
+    public $var = 'un valor por defecto';
 
     // declaración de los métodos
     public function displayVar() {
@@ -51,7 +58,7 @@ class SimpleClass
    </para>
    <warning>
     <para>
-     Llamar a un método no estático estáticamente lanza una
+     Llamar a un método no estático estáticamente lanza un
      <classname>Error</classname>.
      Antes de PHP 8.0.0, esto generaba una notificación de obsolescencia,
      y <varname>$this</varname> no estaba definido.
@@ -253,7 +260,7 @@ var_dump($instance);
     <para>
      En el ejemplo dado, se muestran varios ejemplos de expresiones
      arbitrarias válidas que producen un nombre de clase.
-     Esto muestra una llamada de función, una concatenación de cadenas
+     Esto muestra una llamada de función, una concatenación de strings
      y la constante <constant>::class</constant>.
     </para>
     <programlisting role="php">
@@ -359,7 +366,7 @@ class Test
 class Child extends Test {}
 
 $obj1 = new Test(); // Por el nombre de la clase
-$obj2 = new $obj1; // A través de la variable que contiene un objeto
+$obj2 = new $obj1(); // A través de la variable que contiene un objeto
 var_dump($obj1 !== $obj2);
 
 $obj3 = Test::getNew(); // Por el método de clase
@@ -419,7 +426,7 @@ echo new DateTime()->format('Y'), PHP_EOL;
    <para>
     Las propiedades y métodos de clase viven en "espacios de nombres" separados,
     por lo que es posible tener una propiedad y un método con el mismo nombre.
-    Hacer referencia tanto a una propiedad como a un método tienen la misma
+    Hacer referencia tanto a una propiedad como a un método tiene la misma
     notación, y el hecho de que una propiedad será accedida o que un método será llamado,
     depende solo del contexto, es decir, si el uso es un acceso variable
     o una llamada de función.
@@ -546,13 +553,13 @@ Clase padre
    <sect3 xml:id="language.oop.lsp">
     <title>Reglas de compatibilidad de firma</title>
     <para>
-     Al sobrecargar un método, su firma debe ser compatible con
+     Al sobrescribir un método, su firma debe ser compatible con
      el método padre. De lo contrario, se emite un error fatal, o, anterior a
      PHP 8.0.0, se genera un error de nivel <constant>E_WARNING</constant>.
      Una firma es compatible si respeta las reglas de
-     <link linkend="language.oop5.variance">varianza</link>, hace un parámetro
-     obligatorio opcional, y solo si todos los nuevos parámetros son
-     opcionales y suavizan las reglas de visibilidad.
+     <link linkend="language.oop5.variance">varianza</link>, hace opcional un
+     parámetro obligatorio, solo añade nuevos parámetros opcionales y no
+     restringe la visibilidad, sino que solo la flexibiliza.
      Esto es conocido como el Principio de Sustitución de Liskov
      (Liskov Substitution Principle), o simplemente LSP.
      El <link linkend="language.oop5.decon.constructor">constructor</link>,
@@ -661,7 +668,7 @@ Fatal error: Declaration of Extend::foo(int $a) must be compatible with Base::fo
     <warning>
      <para>
       Renombrar un parámetro de un método en una clase hija no es
-      una incompatibilidad de firma. Sin embargo, esto es desaconsejado ya que resultará en una <classname>Error</classname> en tiempo de ejecución si los
+      una incompatibilidad de firma. Sin embargo, esto es desaconsejado ya que resultará en un <classname>Error</classname> en tiempo de ejecución si los
       <link linkend="functions.named-arguments">argumentos nombrados</link>
       son utilizados.
      </para>
@@ -698,14 +705,12 @@ Stack trace:
   <sect2 xml:id="language.oop5.basic.class.class">
    <title>::class</title>
 
-   <para>
-    La palabra clave <literal>class</literal> también se utiliza
-    para la resolución de nombres de clases.
-    Es posible obtener el nombre completamente calificado de una clase
-    <literal>ClassName</literal> utilizando <literal>ClassName::class</literal>.
-    Esto es particularmente útil con las clases que utilizan
-    <link linkend="language.namespaces">espacios de nombres</link>.
-   </para>
+   <simpara>
+    La expresión <literal>ClassName::class</literal> devuelve el nombre de clase
+    resuelto como un string, sin barra invertida inicial. Para las clases con
+    <link linkend="language.namespaces">espacios de nombres</link>, el string
+    incluye el espacio de nombres.
+   </simpara>
    <para>
     <example xml:id="language.oop5.basic.class.class.name">
      <title>Resolución de nombre de clase</title>
@@ -732,9 +737,9 @@ NS\ClassName
    <note>
     <para>
      La resolución del nombre de clase utilizando <literal>::class</literal> es una
-     transformación durante la compilación. Es decir, en el instante en que se crea la cadena del
+     transformación durante la compilación. Es decir, en el instante en que se crea el string del
      nombre de la clase, aún no se ha producido ninguna carga automática. Por lo tanto,
-     los nombres de clases se extienden incluso si la clase no existe. No se emite ningún error
+     los nombres de clases se expanden incluso si la clase no existe. No se emite ningún error
      en este caso.
     </para>
     <example xml:id="language.oop5.basic.class.class.fail">
@@ -831,9 +836,9 @@ Cannot use "::class" on value of type string
   <para>
    A partir de PHP 8.0.0, los métodos y propiedades también pueden ser accedidos
    con el operador "nullsafe": <literal>?-></literal>. El operador nullsafe
-   funciona de manera idéntica al acceso de propiedades o métodos como si fuera arriba,
+   funciona de manera idéntica al acceso de propiedades o métodos descrito anteriormente,
    con la excepción de que si el objeto que se está desreferenciando es &null; entonces &null; será
-   devuelto en lugar de lanzar una excepción. Si la desreferencia se hace por una cadena, el resto de la cadena es ignorado.
+   devuelto en lugar de lanzar una excepción. Si la desreferencia forma parte de una cadena de accesos, el resto de la cadena se omite.
   </para>
   <para>
    El efecto es similar a rodear cada acceso con una verificación con
